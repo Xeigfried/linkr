@@ -28,3 +28,7 @@ Mobile checks used Chromium viewport simulation. Physical Safari compatibility, 
 Newman executed the exported Postman collection. A separate Postman desktop UI run was not performed. The standalone Newman tooling has upstream dependency advisories and stays outside the application and deployment. Application dependencies have zero audit findings. This is an academic security review, not an independent penetration test.
 
 A private production export of 206 documents was restored into an isolated test namespace. Every restored document passed canonical read-back parity, and the temporary restoration collections were removed. The backup contains private account data and remains outside GitHub.
+
+An additional 14 production security checks passed. Password rotation revoked two independent active sessions, rejected the previous password and accepted the new password. Incorrect current passwords were rejected. Malformed and oversized JSON returned 400 and 413; invalid identifiers and unknown endpoints returned 400 and 404. The disposable account was removed. Two inaccessible setup credentials were revoked, leaving one active backend key. A scan of the release's 64 tracked files found no matching private key or previous database password. The temporary Vercel automation bypass count was zero after revocation.
+
+Animation source and timing rules were preserved. A frame-by-frame animation comparison was not performed. See QA-RESULTS.json for the compact verification record.

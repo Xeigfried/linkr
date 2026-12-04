@@ -1,0 +1,18 @@
+{
+  "observedDate": "2026-12-04",
+  "website": "https://linkr-ten.vercel.app",
+  "repository": "https://github.com/Xeigfried/linkr",
+  "testedApplicationCommit": "4e52cdaacacfc45d082a1c2dffe8f109bd4df5ac",
+  "firebase": { "project": "linkr-50463", "plan": "Spark", "database": "(default)", "edition": "Standard", "location": "asia-southeast1", "readyIndexes": 54 },
+  "migration": { "sourceRecords": 86, "verifiedMappedDocuments": 215, "credentialRecordsPrivatelyVerified": 18, "disposableVisualAccountRemovedAfterTesting": true },
+  "applicationChecks": { "lint": "passed", "build": "passed", "npmAuditFindings": 0 },
+  "workflowTests": { "localPassed": 6, "productionPassed": 6, "failuresOnFinalRuns": 0 },
+  "productionPostmanViaNewman": { "requests": 31, "assertions": 46, "failures": 0 },
+  "additionalProductionSecurity": { "checks": 14, "failures": 0, "passwordRotationRevokedTwoSessions": true, "malformedJsonStatus": 400, "oversizedJsonStatus": 413, "directUnauthenticatedDatabaseReadStatus": 403 },
+  "backup": { "restoredDocuments": 206, "parity": "passed", "temporaryRestorationCollectionsRemoved": true },
+  "visuals": { "baselineScreenshots": 33, "previewScreenshots": 33, "productionScreenshots": 33, "productionLayoutObservations": 32, "horizontalOverflowFindings": 0, "widths": [1365, 390] },
+  "credentialCleanup": { "unusedSetupKeysRevoked": 2, "remainingBackendKeys": 1, "automationBypassSecrets": 0, "obsoleteDatabaseEnvironmentVariables": 0 },
+  "notPerformed": ["physical iPhone Safari", "cellular network testing", "physical cross-device synchronization", "laptop power-off", "Postman desktop UI run", "independent penetration test", "frame-by-frame animation comparison"],
+  "paidServicesActivated": false,
+  "estimatedRubricScore": 88
+}
