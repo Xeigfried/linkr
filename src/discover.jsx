@@ -4,7 +4,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { api, useAction, useResource } from './api.js';
 import { categoryIcons } from './data.js';
 import { useSession } from './session.jsx';
-import { ActivityCard, Avatar, ButtonLink, Empty, Field, Status } from './ui.jsx';
+import { ActivityCard, Avatar, ButtonLink, Empty, Field, Photo, Status } from './ui.jsx';
 
 function CategoryStrip({ items = [], selected = '' }) {
   return <div className="categories">{items.map(item => {
@@ -16,19 +16,20 @@ function CategoryStrip({ items = [], selected = '' }) {
 
 export function Home() {
   const categories = useResource('/categories');
-  const featured = useResource('/activities?available=true');
+  const featured = useResource('/activities?available=true&sort=recent');
   const stories = useResource('/community-stories');
+  const community = useResource('/community?limit=12&fictional=true');
   const navigate = useNavigate();
   return <main id="main">
     <section className="hero wrap">
       <div className="hero-copy">
         <p className="eyebrow"><span/> Find your people.</p>
         <h1>Good things are<br/>better <em>together.</em></h1>
-        <p className="hero-description">From pickup games to spontaneous coffee runs. Find someone who’s up for it.</p>
+        <p className="hero-description">A game after work. A new trail. A coffee that turns into a conversation. Make room for a shared plan.</p>
         <div className="hero-actions"><ButtonLink to="/explore">Explore activities <ArrowUpRightIcon/></ButtonLink><ButtonLink to="/activities/new" variant="secondary">Create an activity</ButtonLink></div>
       </div>
       <div className="hero-photo">
-        <img src="/media/hero.jpg" alt="Basketball hoop and the court beneath it" fetchPriority="high"/>
+        <Photo src="/media/hero.jpg" alt="Basketball hoop and the court beneath it" fetchPriority="high"/>
         <div className="hero-tag"><span><UsersRound size={18}/></span><div><strong>Better with company</strong><small>Make plans in the Philippines</small></div></div>
       </div>
       <form className="hero-search" onSubmit={event => { event.preventDefault(); const q = new FormData(event.currentTarget).get('q').trim(); navigate('/explore?' + new URLSearchParams(q ? { q } : {})); }}>
@@ -42,16 +43,17 @@ export function Home() {
       <Status {...categories}/><CategoryStrip items={categories.data || []}/>
     </section>
     <section className="wrap section featured" aria-labelledby="featured-heading">
-      <div className="section-title"><div><h2 id="featured-heading">Coming up near you</h2><p>Find an upcoming plan across the Philippines.</p></div><Link className="line-link" to="/explore">See what’s on <ArrowRight size={16}/></Link></div>
+      <div className="section-title"><div><p className="eyebrow"><span/> A little inspiration</p><h2 id="featured-heading">Plans worth making.</h2><p>Sports, games, study sessions and everything in between.</p></div><Link className="line-link" to="/explore">See what’s on <ArrowRight size={16}/></Link></div>
       <Status {...featured}/>
       {featured.data && !featured.data.items.length && <Empty title="No upcoming plans yet"><ButtonLink to="/activities/new">Host the first one</ButtonLink></Empty>}
       <div className="card-grid">{featured.data?.items.slice(0, 6).map(item => <ActivityCard key={item.id} item={item}/>)}</div>
     </section>
+    {community.data?.items.length > 0 && <section className="wrap section"><div className="section-title"><div><p className="eyebrow"><span/> Different people. Shared interests.</p><h2>Someone shares your kind of thing.</h2></div><Link className="line-link" to="/community">Meet the community</Link></div><p className="community-note">Meet original fictional characters created to illustrate the community. Their example activities and reviews are labeled throughout LINKR.</p><div className="community-preview">{[0,4,8,10].map(index => community.data.items[index]).filter(Boolean).map(person => <Link className="panel preview-person" to={'/profiles/' + person.id} key={person.id}><Avatar item={person} size="large"/><strong>{person.name}</strong><span className="muted">{person.location}</span><p>{person.interests}</p>{person.is_demo && <span className="demo-label">Fictional member</span>}</Link>)}</div></section>}
     {stories.data?.length > 0 && <section className="community-section section"><div className="wrap">
       <div className="section-title"><div><p className="eyebrow"><span/> After the activity</p><h2>Good company leaves an impression.</h2></div></div>
       <div className="card-grid">{stories.data.map(review => <article className="panel story-card" key={review.id}>
         <Link className="host-line" to={'/profiles/' + review.subject_id}><Avatar item={{ name: review.subject, avatar: review.subject_avatar }}/><strong>{review.subject}</strong><span className="review-rating" aria-label={review.overall + ' out of 5 stars'}>★ {review.overall}/5</span></Link>
-        <blockquote>{review.body}</blockquote><p className="muted">Reviewed by {review.author}</p>
+        {review.is_demo && <span className="demo-label">Fictional review · completed example</span>}<blockquote>{review.body}</blockquote><p className="muted">Reviewed by <Link to={'/profiles/' + review.author_id}>{review.author}</Link></p>
         <Link className="line-link" to={'/activities/' + review.activity_id}>{review.activity} <ArrowRight size={16}/></Link>
       </article>)}</div>
     </div></section>}
@@ -105,6 +107,7 @@ export function Explore() {
   return <main id="main" className="wrap page">
     <div className="page-title"><p className="eyebrow"><span/> The activity board</p><h1>Explore activities</h1><p>Find a plan that fits your people, place, and pace.</p></div>
     <Status {...categories}/><CategoryStrip items={categories.data || []} selected={selected}/>
+    {params.size > 0 && <div className="active-filters" aria-label="Active filters">{[...params].filter(([, value]) => value).map(([key,value]) => <button key={key} onClick={() => { const next = new URLSearchParams(params); next.delete(key); setParams(next); }} aria-label={'Remove ' + key + ' filter'}>{key}: {value} <span aria-hidden="true">×</span></button>)}<Link to="/explore">Reset all</Link></div>}
     <form className="panel filter" key={params.toString() + ':' + (categories.data?.length || 0)} onSubmit={apply}>
       <Field label="Keyword"><input name="q" placeholder="Basketball, coffee, chess…" maxLength="100" defaultValue={params.get('q') || ''}/></Field>
       <Field label="Category"><select name="category" defaultValue={selected}><option value="">All categories</option>{categories.data?.map(item => <option key={item.id} value={item.slug}>{item.name}</option>)}</select></Field>

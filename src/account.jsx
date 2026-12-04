@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { api, useAction, useResource } from './api.js';
 import { date } from './data.js';
 import { useSession } from './session.jsx';
+import { DemoLabel, ReviewCard } from './member-pages.jsx';
 import { ActivityCard, Avatar, ButtonLink, Empty, Field, Report, Status, Verified } from './ui.jsx';
 
 export function AuthPage({ register = false }) {
@@ -64,6 +65,7 @@ export function Verification() {
 }
 
 export function Profile() {
+  const [tab, setTab] = useState('reviews');
   const { id } = useParams();
   const { user } = useSession();
   const profile = useResource('/users/' + id);
@@ -75,28 +77,30 @@ export function Profile() {
     <Status {...profile}/><Status {...action}/>
     {item && <>
       <div className="profile-cover">{item.cover && <img src={item.cover} alt=""/>}</div>
-      <div className="profile-name"><Avatar item={item} size="large"/><div className="page-title"><h1>{item.name} <Verified value={item.verification}/></h1><p>@{item.username} {item.location && '· ' + item.location}</p></div></div>
+      <div className="profile-name"><Avatar item={item} size="large"/><div className="page-title"><div className="actions">{item.is_demo && <DemoLabel/>}<Verified value={item.verification}/></div><h1>{item.name}</h1><p>@{item.username} {item.location && '· ' + item.location}</p></div></div>
+      {item.is_demo && <p className="community-note">An original fictional community profile. Its activity history and reviews are demonstration records, not genuine customer experiences.</p>}
       {user?.id === item.id ? <div><ButtonLink to="/settings" variant="secondary">Edit profile</ButtonLink></div> :
         user && <div className="actions">{blocks.data && <button className="button secondary" disabled={action.pending}
           onClick={() => action.run(() => api('/users/' + id + '/block', blocks.data.some(row => row.id === item.id) ? 'DELETE' : 'POST'), 'Block settings updated.')}>
           {blocks.data.some(row => row.id === item.id) ? 'Unblock member' : 'Block member'}</button>}<Report kind="user" target={item.id} action={action}/></div>}
       {!item.is_public && user?.id !== item.id ? <p className="notice">This member has limited their public profile.</p> : <>
-        <section className="panel stack compact"><h2>About {item.name.split(' ')[0]}</h2><p className="preserve">{item.bio || 'No biography yet.'}</p>
-          {item.interests && <p><strong>Interests</strong> {item.interests}</p>}<p className="muted">Member since {new Date(item.created_at).getFullYear()} {item.rating && ' · ★ ' + item.rating + ' overall'}</p></section>
-        <section className="panel stack compact"><h2>Completed activities</h2>{item.history?.length ? item.history.map(activity => <Link key={activity.id} to={'/activities/' + activity.id}>{activity.title}</Link>) : <p>No completed activities to show.</p>}</section>
-        <section className="panel stack"><h2>Member reviews</h2><Status {...reviews}/>
-          {reviews.data?.length === 0 && <p>No reviews yet.</p>}
-          {reviews.data?.map(review => <article className="review-card" key={review.id}><div className="host-line"><Avatar item={{ name: review.author, avatar: review.author_avatar }}/><strong>{review.author}</strong><span className="review-rating">★ {review.overall}/5</span></div><p className="preserve">{review.body}</p>
-            <Link className="line-link" to={'/activities/' + review.activity_id}>{review.activity}</Link>
-            <dl className="review-scores">{Object.entries(review.scores).map(([metric, score]) => <div key={metric}><dt>{metric}</dt><dd>{score}/5</dd></div>)}</dl>
-            {user && <Report kind="review" target={review.id} action={action}/>}</article>)}</section>
+        <div className="profile-layout"><aside className="stack"><section className="panel stack compact"><h2>About {item.name.split(' ')[0]}</h2><p className="preserve">{item.bio || 'A new member finding people who enjoy the same things.'}</p>
+          {item.interests && <div className="interest-tags">{item.interests.split(',').map(interest => <span key={interest}>{interest.trim()}</span>)}</div>}<p className="muted">Member since {new Intl.DateTimeFormat('en-PH', { month: 'long', year: 'numeric' }).format(new Date(item.created_at))}</p>
+          {item.preferences && <><h3>My kind of plan</h3><p>{item.preferences}</p></>}{item.gaming && <><h3>Gaming preferences</h3><p>{item.gaming}</p></>}</section>
+          <section className="panel stack compact"><div className="rating-summary"><strong>{item.rating ? '★ ' + item.rating : 'New member'}</strong><span>{item.review_count || 0} {item.review_count === 1 ? 'review' : 'reviews'}</span></div>
+            {[5,4,3,2,1].map(score => <div className="rating-bar" key={score}><span>{score} ★</span><progress max={item.review_count || 1} value={item.rating_distribution?.[score] || 0} aria-label={score + ' star reviews'}/><span>{item.rating_distribution?.[score] || 0}</span></div>)}</section>
+        </aside><div className="stack"><div className="tabs" aria-label="Profile sections">{Object.entries({ reviews: 'Reviews', hosted: 'Hosted', joined: 'Joined', history: 'Completed' }).map(([key, label]) => <button key={key} aria-pressed={tab === key} onClick={() => setTab(key)}>{label}{key === 'reviews' ? ' · ' + (item.review_count || 0) : ''}</button>)}</div>
+          {tab === 'reviews' ? <section className="panel stack"><h2>Member reviews</h2><Status {...reviews}/>{reviews.data?.length === 0 && <Empty title="A fresh start"><p>No reviews yet. Ratings appear after eligible completed activities.</p></Empty>}
+            {reviews.data?.map(review => <ReviewCard key={review.id} review={review} refresh={() => { reviews.reload(); profile.reload(); }}/>)}</section> : <section className="panel stack"><h2>{({ hosted: 'Hosted activities', joined: 'Joined activities', history: 'Completed activities' })[tab]}</h2>
+            {item[tab]?.length ? item[tab].map(activity => <Link className="profile-plan" key={activity.id} to={'/activities/' + activity.id}><strong>{activity.title}</strong><span className="muted">{date(activity.starts_at)} · {activity.status}</span></Link>) : <Empty title="No activities here yet"><p>Every activity history starts with a first plan.</p><ButtonLink to="/explore" variant="secondary">Explore activities</ButtonLink></Empty>}</section>}
+        </div></div>
       </>}
     </>}
   </main>;
 }
 
-export function MyActivities() {
-  const [tab, setTab] = useState('upcoming');
+export function MyActivities({ initialTab = 'upcoming' }) {
+  const [tab, setTab] = useState(initialTab);
   const { user } = useSession();
   const activities = useResource('/my-activities');
   const saved = useResource('/saved-activities');
@@ -121,9 +125,10 @@ export function MyActivities() {
 }
 
 export function Notifications() {
-  const notifications = useResource('/notifications', 15000);
+  const notifications = useResource('/notifications', 30000);
   const action = useAction(notifications.reload);
   const reload = notifications.reload;
+  const unread = notifications.data?.filter(item => !item.is_read) || [];
   useEffect(() => {
     let active = true;
     api('/notifications/sync', 'POST').then(() => { if (active) reload(); }).catch(() => {});
@@ -131,8 +136,9 @@ export function Notifications() {
   }, [reload]);
   return <main id="main" className="wrap page form-page stack">
     <div className="page-title"><h1>Notifications</h1><p>Updates from your plans and conversations.</p></div><Status {...notifications}/><Status {...action}/>
+    {unread.length > 0 && <div className="list-row"><p>{unread.length} unread in your latest updates</p><button className="button secondary" disabled={action.pending} onClick={() => action.run(() => api('/notifications', 'PATCH', { ids: unread.map(item => item.id) }), 'Displayed notifications marked as read.')}>Mark all shown read</button></div>}
     {notifications.data?.length === 0 && <Empty title="You’re all caught up"/>}
-    {notifications.data?.map(item => <article key={item.id} className="panel list-row"><Bell size={20}/><div><Link to={item.href}>{item.body}</Link><p className="muted">{date(item.created_at)}</p></div>
+    {notifications.data?.map(item => <article key={item.id} className={'panel list-row ' + (!item.is_read ? 'notification-unread' : '')}><Bell size={20}/><div><Link to={item.href}>{item.body}</Link><p className="muted">{date(item.created_at)}</p></div>
       {!item.is_read && <button className="button secondary" disabled={action.pending} onClick={() => action.run(() => api('/notifications/' + item.id, 'PATCH', {}))}>Mark as read</button>}</article>)}
   </main>;
 }
@@ -162,6 +168,8 @@ export function Settings() {
         <Field label="General location"><input name="location" defaultValue={user.location} maxLength="100"/></Field>
         <Field label="Biography" wide><textarea name="bio" defaultValue={user.bio} maxLength="1000"/></Field>
         <Field label="Interests" wide><input name="interests" defaultValue={user.interests} maxLength="350"/></Field>
+        <Field label="My kind of plan (optional)" wide><input name="preferences" defaultValue={user.preferences || ''} maxLength="350" placeholder="Small groups, weekend mornings, accessible venues…"/></Field>
+        <Field label="Gaming preferences (optional)" wide><input name="gaming" defaultValue={user.gaming || ''} maxLength="350" placeholder="Games, platform, region, roles or rank"/></Field>
         <Field label="Avatar image URL"><input name="avatar" defaultValue={user.avatar} maxLength="400"/></Field>
         <Field label="Cover image URL"><input name="cover" defaultValue={user.cover} maxLength="400"/></Field>
         <label className="check wide"><input name="is_public" type="checkbox" defaultChecked={Boolean(user.is_public)}/> Show biography, reviews, and history on my public profile</label>

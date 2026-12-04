@@ -45,7 +45,7 @@ auth.post('/login', async (req, res) => {
   const user = identity ? await get('users', identity.user_id) : null;
   const credential = user ? await get('credentials', user.id) : null;
   const valid = await matchesPassword(password, credential?.password_hash);
-  requireThat(valid && user?.status === 'active', 401, 'Email or password is incorrect, or account access is restricted.');
+  requireThat(valid && user?.status === 'active' && !user.login_disabled, 401, 'Email or password is incorrect, or account access is restricted.');
   await setSession(req, res, user.id, credential.password_hash);
   res.json({ id: user.id });
 });

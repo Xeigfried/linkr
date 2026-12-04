@@ -4,7 +4,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, useAction, useResource } from './api.js';
 import { coverFor, date, fee, manilaInput } from './data.js';
 import { useSession } from './session.jsx';
-import { ButtonLink, Empty, Field, Person, Report, Status } from './ui.jsx';
+import { DemoLabel } from './member-pages.jsx';
+import { ButtonLink, Empty, Field, Person, Photo, Report, Status } from './ui.jsx';
 
 export function Activity() {
   const { id } = useParams();
@@ -19,9 +20,10 @@ export function Activity() {
   const spotLabel = item.slots === 1 ? 'spot' : 'spots';
   return <main id="main" className="wrap page">
     <Link className="text-button" to="/explore">‹ Explore activities</Link>
-    <div className="detail-cover"><img src={coverFor(item)} alt=""/><span>{item.category}</span></div>
+    <div className="detail-cover"><Photo src={coverFor(item)}/><span>{item.category}</span></div>
     <div className="page-title activity-heading"><p className="eyebrow"><span/> {item.subcategory || item.category}</p><h1>{item.title}</h1>
       <div className="detail-meta"><span><Calendar size={18}/>{date(item.starts_at)} PHT</span><span><MapPin size={18}/>{item.location}</span></div></div>
+    {item.is_demo && <div className="community-note"><DemoLabel>Fictional activity</DemoLabel> An illustrative community plan with fictional hosts, participants and reviews. No venue, ticket or trip is reserved. Create your own activity with registered members to arrange a real plan.</div>}
     <div className="detail-grid">
       <div className="stack">
         <section><h2>About this activity</h2><p className="preserve">{item.description}</p></section>
@@ -55,9 +57,10 @@ export function Activity() {
           {user && <button className="button secondary" disabled={action.pending} onClick={() => action.run(() => item.saved
             ? api('/saved-activities/' + id, 'DELETE') : api('/saved-activities', 'POST', { activity_id: id }), item.saved ? 'Activity removed from saved plans.' : 'Activity saved.')}><Bookmark size={17}/>{item.saved ? 'Unsave' : 'Save'}</button>}
           <button className="button secondary" onClick={() => action.run(async () => {
-            if (!navigator.clipboard) throw new Error('Copy the link from your browser address bar.');
-            await navigator.clipboard.writeText(window.location.href);
-          }, 'Activity link copied.')}><Share2 size={17}/> Share</button>
+            if (navigator.share) { try { await navigator.share({ title: item.title, url: window.location.href }); } catch (error) { if (error.name !== 'AbortError') throw error; } }
+            else if (navigator.clipboard) await navigator.clipboard.writeText(window.location.href);
+            else throw new Error('Copy the link from your browser address bar.');
+          }, navigator.share ? '' : 'Activity link copied.')}><Share2 size={17}/> Share</button>
         </div>
         {user && !own && <Report kind="activity" target={item.id} action={action}/>}
       </aside>
@@ -153,6 +156,7 @@ export function ManageActivity() {
       {!requests.data.length && <Empty title="No requests yet"/>}
       {requests.data.map(request => <article key={request.id} className="panel stack compact"><Person person={{ ...request, id: request.user_id }}/><p>{request.introduction || 'No introduction provided.'}</p><strong className="status-label">{request.status}</strong>
         {open && !started && ['pending', 'waitlisted'].includes(request.status) && <div className="actions">{['accepted', 'declined', 'waitlisted'].filter(status => status !== request.status).map(status => <button key={status} className={'button ' + (status === 'accepted' ? '' : 'secondary')} disabled={action.pending} onClick={() => mutate(request, { status })}>{({ accepted: 'Accept', declined: 'Decline', waitlisted: 'Waitlist' })[status]}</button>)}</div>}
+        {open && !started && request.status === 'accepted' && <div><button className="button secondary" disabled={action.pending} onClick={() => { if (window.confirm('Remove this participant and notify them?')) mutate(request, { status: 'declined' }); }}>Remove participant</button></div>}
         {item?.status === 'completed' && request.status === 'accepted' && <div className="actions">
           <span>{request.attended == null ? 'Attendance unrecorded' : request.attended ? 'Attended' : 'Absent'}</span>
           <button className="button secondary" disabled={action.pending} onClick={() => mutate(request, { attended: true })}>Mark attended</button>

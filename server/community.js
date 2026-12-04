@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { randomBytes } from 'node:crypto';
-import { atomic, get, insert, list, put, remove, removeWhere } from './firestore.js';
+import { atomic, get, getMany, insert, list, put, remove, removeWhere } from './firestore.js';
 import { accepted, activeMembers, blocked, cancelActivity, lockActivity, notify, rating } from './activities.js';
 import { choice, cookieOptions, digest, hashPassword, id, image, matchesPassword, number, requireThat, str, throttle, viewer } from './security.js';
 
@@ -10,13 +10,14 @@ community.get('/community-stories', async (req, res) => {
   let after;
   while (stories.length < 3) {
     const batch = await list('reviews', { order: [['id', 'desc']], after, limit: 25 });
+    const [members, activities] = await Promise.all([getMany('users', batch.flatMap(review => [review.author_id, review.subject_id])), getMany('activities', batch.map(review => review.activity_id))]);
     for (const review of batch) {
-      const subject = await get('users', review.subject_id);
-      const author = await get('users', review.author_id);
-      const activity = await get('activities', review.activity_id);
-      if (activity?.status === 'completed' && subject?.is_public && author?.is_public && subject.status === 'active' && author.status === 'active') {
+      const subject = members.get(String(review.subject_id));
+      const author = members.get(String(review.author_id));
+      const activity = activities.get(String(review.activity_id));
+      if (activity?.status === 'completed' && subject?.is_public && author?.is_public && subject.status === 'active' && author.status === 'active' && !stories.some(story => story.activity_id === activity.id || story.subject_id === subject.id || story.author_id === author.id)) {
         stories.push({ id: review.id, body: review.body, overall: review.overall, activity_id: activity.id, activity: activity.title,
-          subject_id: subject.id, subject: subject.name, subject_avatar: subject.avatar, author: author.name });
+          subject_id: subject.id, subject: subject.name, subject_avatar: subject.avatar, author: author.name, author_id: author.id, is_demo: Boolean(review.is_demo) });
       }
       if (stories.length === 3) break;
     }
@@ -29,16 +30,19 @@ community.get('/users/:id', async (req, res) => {
   const userId = id(req.params.id);
   const user = await get('users', userId);
   requireThat(user?.status === 'active', 404, 'Profile not found.');
-  const basic = { id: user.id, name: user.name, username: user.username, avatar: user.avatar, verification: user.verification, is_public: user.is_public };
+  const basic = { id: user.id, name: user.name, username: user.username, avatar: user.avatar, verification: user.verification, is_public: user.is_public, is_demo: Boolean(user.is_demo) };
   if (!user.is_public && req.viewer?.id !== userId) return res.json({ ...basic, is_public: false });
   const memberships = await list('activityMemberships', { where: [['user_id', '==', userId]] });
-  const history = [];
-  for (const membership of memberships) {
+  const plans = (await Promise.all(memberships.map(async membership => {
     const activity = await get('activities', membership.activity_id);
-    if (activity?.status === 'completed' && (activity.host_id === userId || await accepted(activity.id, userId))) history.push({ id: activity.id, title: activity.title, starts_at: activity.starts_at });
-  }
-  const fields = ['bio', 'location', 'interests', 'cover', 'created_at'];
-  res.json({ ...basic, ...Object.fromEntries(fields.map(field => [field, user[field]])), rating: rating(user), history: history.sort((a, b) => b.starts_at - a.starts_at).slice(0, 12) });
+    if (!activity || (activity.host_id !== userId && !await accepted(activity.id, userId))) return null;
+    return { id: activity.id, title: activity.title, starts_at: activity.starts_at, status: activity.status, hosted: activity.host_id === userId };
+  }))).filter(Boolean).sort((a, b) => b.starts_at - a.starts_at);
+  const allReviews = await list('reviews', { where: [['subject_id', '==', userId]] });
+  const distribution = Object.fromEntries([5, 4, 3, 2, 1].map(score => [score, allReviews.filter(review => review.overall === score).length]));
+  const fields = ['bio', 'location', 'interests', 'cover', 'created_at', 'preferences', 'gaming'];
+  res.json({ ...basic, ...Object.fromEntries(fields.map(field => [field, user[field]])), rating: rating(user), review_count: allReviews.length, rating_distribution: distribution,
+    hosted: plans.filter(plan => plan.hosted).slice(0, 12), joined: plans.filter(plan => !plan.hosted).slice(0, 12), history: plans.filter(plan => plan.status === 'completed').slice(0, 12) });
 });
 community.patch('/users/me', async (req, res) => {
   const userId = viewer(req);
@@ -47,7 +51,7 @@ community.patch('/users/me', async (req, res) => {
     const data = { ...original, ...req.body };
     requireThat([0, 1, true, false].includes(data.is_public), 400, 'Choose a profile visibility setting.');
     const fields = { name: str(data.name, 100, 'name', 2), bio: str(data.bio, 1000, 'biography'), location: str(data.location, 100, 'location'),
-      interests: str(data.interests, 350, 'interests'), avatar: image(data.avatar), cover: image(data.cover), is_public: Number(Boolean(data.is_public)) };
+      interests: str(data.interests, 350, 'interests'), preferences: str(data.preferences, 350, 'activity preferences'), gaming: str(data.gaming, 350, 'gaming preferences'), avatar: image(data.avatar), cover: image(data.cover), is_public: Number(Boolean(data.is_public)) };
     await put('users', userId, { ...original, ...fields }, context);
   });
   res.status(204).end();
@@ -167,6 +171,19 @@ community.post('/notifications/sync', async (req, res) => {
   res.status(204).end();
 });
 community.get('/notifications', async (req, res) => res.json(await list('notifications', { where: [['user_id', '==', viewer(req)]], order: [['id', 'desc']], limit: 100 })));
+community.patch('/notifications', async (req, res) => {
+  const userId = viewer(req);
+  requireThat(Array.isArray(req.body.ids) && req.body.ids.length > 0 && req.body.ids.length <= 100, 400, 'Choose up to 100 notifications.');
+  const ids = [...new Set(req.body.ids.map(id))];
+  await atomic(async context => {
+    for (const target of ids) {
+      const row = await get('notifications', target, context);
+      requireThat(row?.user_id === userId, 404, 'Notification not found.');
+      await put('notifications', target, { ...row, is_read: 1 }, context);
+    }
+  });
+  res.status(204).end();
+});
 community.patch('/notifications/:id', async (req, res) => {
   const userId = viewer(req);
   const target = id(req.params.id);
@@ -188,11 +205,11 @@ async function blockedMembers(userId) {
   const incoming = await list('blocks', { where: [['subject_id', '==', userId]] });
   return new Set([...outgoing.map(row => row.subject_id), ...incoming.map(row => row.author_id)]);
 }
-async function visibleMessages(activityId, blockedIds, { before = 4294967295, after = 0, limit = 50 } = {}) {
+async function visibleMessages(activityId, blockedIds, { before = 4294967295, after = 0, limit = 50, forward = false } = {}) {
   const result = [];
-  let cursor = before;
+  let cursor = forward ? after : before;
   while (result.length < limit) {
-    const rows = await list('messages', { where: [['activity_id', '==', activityId], ['id', '<', cursor], ['id', '>', after]], order: [['id', 'desc']], limit: 50 });
+    const rows = await list('messages', { where: [['activity_id', '==', activityId], ['id', '<', forward ? before : cursor], ['id', '>', forward ? cursor : after]], order: [['id', forward ? 'asc' : 'desc']], limit: 50 });
     result.push(...rows.filter(row => !blockedIds.has(row.user_id)));
     if (rows.length < 50) break;
     cursor = rows.at(-1).id;
@@ -207,13 +224,14 @@ community.get('/conversations', async (req, res) => {
   for (const membership of memberships) {
     const row = await get('activities', membership.activity_id);
     if (!row || (row.host_id !== userId && !await accepted(row.id, userId))) continue;
-    const last = (await list('messages', { where: [['activity_id', '==', row.id]], order: [['id', 'desc']], limit: 1 }))[0];
+    const last = (await visibleMessages(row.id, blocks, { limit: 1 }))[0];
     const marker = await get('chatReads', userId + '_' + row.id);
     const candidates = await visibleMessages(row.id, new Set([...blocks, userId]), { after: marker?.last_read || 0, limit: 1 });
-    chats.push({ id: row.id, title: row.title, last_message: last?.created_at || null, unread: Number(candidates.some(message => message.user_id !== userId)), starts_at: row.starts_at });
+    const members = await activeMembers(row.id);
+    chats.push({ id: row.id, title: row.title, preview: last?.body?.slice(0, 100) || 'Start the conversation', members: members.slice(0, 3), last_message: last?.created_at || null, unread: Number(candidates.some(message => message.user_id !== userId)), starts_at: row.starts_at });
   }
   chats.sort((a, b) => (b.last_message || 0) - (a.last_message || 0) || b.starts_at - a.starts_at);
-  res.json(chats.map(({ id, title, last_message, unread }) => ({ id, title, last_message, unread })));
+  res.json(chats.map(({ starts_at, ...chat }) => { void starts_at; return chat; }));
 });
 community.patch('/conversations/:id/read', async (req, res) => {
   const userId = viewer(req);
@@ -233,8 +251,8 @@ community.get('/conversations/:id/messages', async (req, res) => {
   const userId = viewer(req);
   const activityId = id(req.params.id);
   await chatAccess(activityId, userId);
-  const messages = await visibleMessages(activityId, await blockedMembers(userId), { before: req.query.before ? id(req.query.before) : 4294967295 });
-  res.json(await Promise.all(messages.reverse().map(async message => ({ id: message.id, body: message.body, created_at: message.created_at, user_id: message.user_id, name: (await get('users', message.user_id))?.name || 'Deleted member' }))));
+  const messages = await visibleMessages(activityId, await blockedMembers(userId), { before: req.query.before ? id(req.query.before) : 4294967295, after: req.query.after ? id(req.query.after) : 0, forward: Boolean(req.query.after) });
+  res.json(await Promise.all((req.query.after ? messages : messages.reverse()).map(async message => { const author = await get('users', message.user_id); return { id: message.id, body: message.body, created_at: message.created_at, user_id: message.user_id, name: author?.name || 'Deleted member', avatar: author?.avatar || '', is_demo: Boolean(message.is_demo) }; })));
 });
 community.post('/conversations/:id/messages', async (req, res) => {
   const userId = viewer(req);
@@ -275,7 +293,7 @@ community.get('/users/:id/reviews', async (req, res) => {
     const author = await get('users', review.author_id);
     const activity = await get('activities', review.activity_id);
     return { id: review.id, body: review.body, scores: review.scores, overall: review.overall, created_at: review.created_at,
-      author: author?.name || 'Deleted member', author_avatar: author?.avatar || '', activity_id: review.activity_id, activity: activity?.title || '' };
+      author_id: review.author_id, is_demo: Boolean(review.is_demo), author: author?.name || 'Deleted member', author_avatar: author?.avatar || '', activity_id: review.activity_id, activity: activity?.title || '' };
   })));
 });
 community.post('/reviews', async (req, res) => {

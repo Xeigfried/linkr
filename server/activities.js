@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { atomic, get, insert, list, put, remove } from './firestore.js';
+import { atomic, get, getMany, insert, list, put, remove } from './firestore.js';
 import { choice, id, image, number, requireThat, str, viewer } from './security.js';
 
 export const activities = Router();
@@ -44,11 +44,13 @@ export async function cancelActivity(activityId, context, message = 'An activity
   await put('activities', activityId, { ...row, status: 'cancelled' }, context);
   for (const request of requests.filter(request => ['pending', 'accepted', 'waitlisted'].includes(request.status))) await notify(request.user_id, message, '/activities/' + activityId, context);
 }
-export async function activityCard(row, context) {
-  const host = await get('users', row.host_id, context);
+export async function activityCard(row, context, knownUsers) {
+  const host = knownUsers ? knownUsers.get(String(row.host_id)) : await get('users', row.host_id, context);
   const category = context ? await get('categories', row.category_id, context) : (await categories()).find(category => category.id === row.category_id);
   const fields = ['id', 'title', 'description', 'subcategory', 'mode', 'location', 'starts_at', 'fee', 'skill', 'capacity', 'status', 'image', 'host_id', 'category_id'];
-  return { ...Object.fromEntries(fields.map(field => [field, row[field]])), category: category?.name || '', slug: category?.slug || '',
+  const preview = await Promise.all((row.participant_ids || []).slice(0, 3).map(userId => knownUsers ? knownUsers.get(String(userId)) : get('users', userId, context)));
+  return { ...Object.fromEntries(fields.map(field => [field, row[field]])), is_demo: Boolean(row.is_demo),
+    participant_preview: preview.filter(user => user?.status === 'active').map(user => ({ id: user.id, name: user.name, avatar: user.avatar })), category: category?.name || '', slug: category?.slug || '',
     host: host?.name || 'Deleted member', host_avatar: host?.avatar || '', host_verification: host?.verification || 'unverified', host_rating: rating(host),
     slots: row.capacity - (row.participant_ids || []).length };
 }
@@ -79,10 +81,11 @@ activities.get('/activities', async (req, res) => {
   let exhausted = false;
   while (matches.length < offset + 10 && !exhausted) {
     const batch = await list('activities', { where, order, after, limit: 25 });
+    const hosts = await getMany('users', batch.map(row => row.host_id));
     exhausted = batch.length < 25;
     for (const row of batch) {
       const categoryName = catalog.find(item => item.id === row.category_id)?.name || '';
-      const host = await get('users', row.host_id);
+      const host = hosts.get(String(row.host_id));
       const fits = isUpcoming(row) && host?.status === 'active' && (!mode || row.mode === mode) && (!city || normalize(row.location).includes(city)) &&
         (!date || new Date(row.starts_at.getTime() + 8 * 3600000).toISOString().slice(0, 10) === date) &&
         (maximum === null || row.fee <= maximum) && (!skill || row.skill === skill) &&
@@ -92,7 +95,9 @@ activities.get('/activities', async (req, res) => {
     }
     if (batch.length) after = order.map(([field]) => batch.at(-1)[field]);
   }
-  const items = await Promise.all(matches.slice(offset, offset + 9).map(row => activityCard(row)));
+  const pageRows = matches.slice(offset, offset + 9);
+  const cardUsers = await getMany('users', pageRows.flatMap(row => [row.host_id, ...row.participant_ids.slice(0, 3)]));
+  const items = await Promise.all(pageRows.map(row => activityCard(row, undefined, cardUsers)));
   res.json({ items, more: matches.length > offset + 9 });
 });
 activities.get('/activities/:id', async (req, res) => {
@@ -148,14 +153,15 @@ activities.patch('/activities/:id', async (req, res) => {
     if (req.body.status === 'completed') {
       requireThat(row.starts_at <= new Date(), 409, 'Complete the activity after its scheduled start.');
       await put('activities', activityId, { ...row, status: 'completed' }, context);
-      for (const member of await activeMembers(activityId, context)) await notify(member.id, 'An activity ended. You can now leave a review.', '/activities/' + activityId, context);
+      for (const memberId of [userId, ...(await activeMembers(activityId, context)).map(member => member.id)]) await notify(memberId, 'An activity ended. You can now leave a review.', '/activities/' + activityId, context);
     } else {
       const details = await get('activityPrivate', activityId, context);
       const values = await activityValues({ ...row, ...details, starts_at: row.starts_at.toISOString(), ...req.body }, context, row);
       requireThat(values.row.capacity >= row.participant_ids.length, 409, 'Capacity cannot be lower than the number of accepted participants.');
       await put('activities', activityId, { ...row, ...values.row }, context);
       await put('activityPrivate', activityId, values.privateDetails, context);
-      if (values.row.starts_at.getTime() !== row.starts_at.getTime()) for (const member of await activeMembers(activityId, context)) await notify(member.id, 'An activity you joined has a new schedule.', '/activities/' + activityId, context);
+      const changed = ['starts_at', 'title', 'location', 'fee', 'requirements', 'rules'].some(field => String(values.row[field]) !== String(row[field])) || values.privateDetails.meeting !== details.meeting || values.privateDetails.instructions !== details.instructions;
+      if (changed) for (const member of await activeMembers(activityId, context)) await notify(member.id, 'The host updated ' + values.row.title + '. Check the latest details.', '/activities/' + activityId, context);
     }
   });
   res.status(204).end();
@@ -201,7 +207,7 @@ activities.get('/activities/:id/requests', async (req, res) => {
   const requests = await list('participationRequests', { where: [['activity_id', '==', activityId]] });
   res.json(await Promise.all(requests.sort((a, b) => b.created_at - a.created_at).map(async request => {
     const user = await get('users', request.user_id);
-    return { ...request, name: user.name, avatar: user.avatar, verification: user.verification };
+    return { ...request, name: user.name, avatar: user.avatar, verification: user.verification, rating: rating(user) };
   })));
 });
 activities.patch('/join-requests/:id', async (req, res) => {
@@ -220,7 +226,7 @@ activities.patch('/join-requests/:id', async (req, res) => {
     }
     requireThat(isUpcoming(row), 409, 'This activity is closed.');
     const status = choice(req.body.status, host ? ['accepted', 'declined', 'waitlisted'] : ['cancelled'], 'request status');
-    requireThat((host ? ['pending', 'waitlisted'] : ['pending', 'waitlisted', 'accepted']).includes(request.status), 409, 'This request has already been handled.');
+    requireThat((host ? ['pending', 'waitlisted'] : ['pending', 'waitlisted', 'accepted']).includes(request.status) || (host && request.status === 'accepted' && status === 'declined'), 409, 'This request has already been handled.');
     let participants = row.participant_ids;
     if (status === 'accepted') {
       requireThat(participants.length < row.capacity, 409, 'This activity is full.');
@@ -229,7 +235,7 @@ activities.patch('/join-requests/:id', async (req, res) => {
       requireThat(!await blocked(row.host_id, request.user_id, context), 403, 'This participant is blocked.');
       participants = [...new Set([...participants, request.user_id])];
     }
-    if (status === 'cancelled') participants = participants.filter(member => member !== request.user_id);
+    if (status === 'cancelled' || (status === 'declined' && request.status === 'accepted')) participants = participants.filter(member => member !== request.user_id);
     await put('activities', row.id, { ...row, participant_ids: participants }, context);
     await put('participationRequests', requestId, { ...request, status }, context);
     if (host) await notify(request.user_id, 'Your participation request was ' + status + '.', '/activities/' + row.id, context);

@@ -11,6 +11,8 @@
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
+    "seed": "node --env-file-if-exists=.env database/seed-community.js",
+    "seed:assets": "node database/seed-community.js --assets-only",
     "test": "node --env-file-if-exists=.env --test tests/*.test.js",
     "postman": "npx --yes newman@6.2.3 run postman/LINKR.postman_collection.json --folder Smoke"
   },

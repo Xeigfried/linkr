@@ -4,6 +4,7 @@ import { admin } from './admin.js';
 import { auth } from './auth.js';
 import { activities } from './activities.js';
 import { community } from './community.js';
+import { memberTools } from './member-tools.js';
 import { get } from './firestore.js';
 import { identify, requireThat } from './security.js';
 
@@ -33,7 +34,7 @@ app.get('/api/health', async (req, res) => {
 app.use('/api', identify);
 app.use('/api/auth', auth);
 app.use('/api/admin', admin);
-app.use('/api', activities, community);
+app.use('/api', activities, community, memberTools);
 app.use((req, res) => res.status(404).json({ error: 'Endpoint not found.' }));
 app.use((error, req, res, next) => {
   if (res.headersSent) return next(error);

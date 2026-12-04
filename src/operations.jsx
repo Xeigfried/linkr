@@ -4,22 +4,27 @@ import { Link, NavLink, useParams } from 'react-router-dom';
 import { api, useAction, useResource } from './api.js';
 import { date } from './data.js';
 import { useSession } from './session.jsx';
-import { Empty, Field, Report, Status } from './ui.jsx';
+import { Avatar, Empty, Field, Report, Status } from './ui.jsx';
 
 export function Messages() {
   const { id } = useParams();
   const { user } = useSession();
   const [search, setSearch] = useState('');
-  const chats = useResource('/conversations', 15000);
-  const messages = useResource(id ? '/conversations/' + id + '/messages' : null, 6000);
+  const chats = useResource('/conversations', 30000);
+  const messages = useResource(id ? '/conversations/' + id + '/messages' : null);
   const send = useAction(messages.reload);
   const report = useAction();
   const [history, setHistory] = useState({ id: null, items: [], done: false });
   const older = useAction();
   const current = history.id === id ? history : { items: [], done: false };
   const all = [...new Map([...current.items, ...(messages.data || [])].map(row => [row.id, row])).values()].sort((a, b) => a.id - b.id);
+  const updates = useResource(id && messages.data ? '/conversations/' + id + '/messages' + (all.length ? '?after=' + all.at(-1).id : '') : null, 15000);
+  useEffect(() => {
+    if (!updates.data?.length) return;
+    setHistory(previous => ({ id, items: [...new Map([...(previous.id === id ? previous.items : []), ...updates.data].map(row => [row.id, row])).values()], done: previous.id === id ? previous.done : false }));
+  }, [id, updates.data]);
   const selected = chats.data?.find(chat => String(chat.id) === id);
-  const latest = messages.data?.at(-1)?.id;
+  const latest = all.at(-1)?.id;
   const reloadChats = chats.reload;
   useEffect(() => {
     if (!latest || !selected?.unread) return;
@@ -33,9 +38,9 @@ export function Messages() {
     <div className="chat-layout">
       <aside className="panel stack compact"><h2>Group chats</h2><Field label="Find a conversation"><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Activity name"/></Field>
         {chats.data?.length === 0 && <p>Activity chats appear when you host or are accepted.</p>}
-        {chats.data?.filter(chat => chat.title.toLowerCase().includes(search.toLowerCase())).map(chat => <NavLink key={chat.id} className="chat-link" to={'/messages/' + chat.id}><MessageCircle size={18}/>{chat.title}{Boolean(chat.unread) && <strong className="unread">New</strong>}</NavLink>)}</aside>
+        {chats.data?.filter(chat => chat.title.toLowerCase().includes(search.toLowerCase())).map(chat => <NavLink key={chat.id} className="chat-link" to={'/messages/' + chat.id}><MessageCircle size={18}/><span className="chat-preview"><strong>{chat.title}</strong><span>{chat.preview}</span>{chat.last_message && <small>{date(chat.last_message)}</small>}</span>{Boolean(chat.unread) && <strong className="unread">New</strong>}</NavLink>)}</aside>
       <section className="panel stack">
-        {id ? <><h2>{selected?.title || 'Activity chat'}</h2><Status {...messages}/><Status {...send}/><Status {...report}/><Status {...older}/>
+        {id ? <><div className="section-title"><h2>{selected?.title || 'Activity chat'}</h2><Link to={'/activities/' + id}>View plan</Link></div>{selected?.members?.length > 0 && <div className="avatar-group">{selected.members.map(member => <Link to={'/profiles/' + member.id} key={member.id} aria-label={'View ' + member.name}><Avatar item={member}/></Link>)}</div>}<Status {...messages}/><Status {...send}/><Status {...report}/><Status {...older}/>
           {messages.data && <>
             {messages.data.length >= 50 && !current.done && <div><button className="button secondary" disabled={older.pending} onClick={() => older.run(async () => {
               const rows = await api('/conversations/' + id + '/messages?before=' + all[0].id);
@@ -43,7 +48,7 @@ export function Messages() {
             })}>Load earlier messages</button></div>}
             <div className="message-list">{all.length === 0 && <p>No messages yet. Start the conversation.</p>}
               {all.map(message => <article key={message.id} className={'bubble ' + (message.user_id === user.id ? 'mine' : '')}>
-                <div><strong><Link to={'/profiles/' + message.user_id}>{message.name}</Link></strong><small>{date(message.created_at)}</small></div>
+                <div><Avatar item={message}/><strong><Link to={'/profiles/' + message.user_id}>{message.name}</Link></strong><small>{date(message.created_at)}</small></div>
                 <p className="preserve">{message.body}</p>{message.user_id !== user.id && <Report kind="message" target={message.id} action={report}/>}</article>)}</div>
             <form className="stack compact" key={id} onSubmit={event => { event.preventDefault(); const form = event.currentTarget; const body = new FormData(form).get('body');
               send.run(async () => { await api('/conversations/' + id + '/messages', 'POST', { body }); form.reset(); }); }}>
@@ -56,7 +61,7 @@ export function Messages() {
   </main>;
 }
 
-const tabs = { verifications: 'Verification', reports: 'Reports', users: 'Members', categories: 'Categories', audit: 'Audit log' };
+const tabs = { verifications: 'Verification', reports: 'Reports', users: 'Members', activities: 'Activities', reviews: 'Reviews', support: 'Support', categories: 'Categories', audit: 'Audit log' };
 
 function CategoryEditor({ category, action }) {
   return <form className="form-grid" onSubmit={event => {
@@ -123,6 +128,9 @@ export function Admin() {
     {tab === 'categories' && <section className="panel stack"><h2>Activity categories</h2>
       {records.data?.map(row => <details className="stack" key={row.id}><summary>{row.name}</summary><CategoryEditor category={row} action={action}/></details>)}
       <h3>Add an activity category</h3><CategoryEditor action={action}/></section>}
+    {tab === 'activities' && records.data?.map(row => <article className="panel stack compact" key={row.id}><div className="list-row"><Link to={'/activities/' + row.id}>{row.title}</Link><span className="status-label">{row.status}</span></div><p>{date(row.starts_at)} · Host #{row.host_id}</p>{row.status === 'open' && <form className="form-grid" onSubmit={event => { event.preventDefault(); const note = new FormData(event.currentTarget).get('note'); action.run(() => api('/admin/activities/' + row.id, 'PATCH', { note }), 'Activity cancelled and participants notified.'); }}><Field label="Moderation reason"><input name="note" required minLength="3" maxLength="500"/></Field><div><button className="button danger" disabled={action.pending}>Cancel activity</button></div></form>}</article>)}
+    {tab === 'reviews' && records.data?.map(row => <article className="panel stack compact" key={row.id}><div className="list-row"><Link to={'/profiles/' + row.subject_id}>Profile #{row.subject_id}</Link><strong>★ {row.overall}/5</strong></div><p>{row.body}</p><Link to={'/activities/' + row.activity_id}>View completed activity</Link><form className="form-grid" onSubmit={event => { event.preventDefault(); const note = new FormData(event.currentTarget).get('note'); if (window.confirm('Remove this review and its rating?')) action.run(() => api('/admin/reviews/' + row.id, 'PATCH', { note, remove: true }), 'Review removed and rating recalculated.'); }}><Field label="Removal reason"><input name="note" required minLength="3" maxLength="500"/></Field><div><button className="button danger" disabled={action.pending}>Remove review</button></div></form></article>)}
+    {tab === 'support' && records.data?.map(row => <article className="panel stack compact" key={row.id}><div className="list-row"><h2>{row.topic} · #{row.id}</h2><span className="status-label">{row.status}</span></div><Link to={'/profiles/' + row.user_id}>{row.name}</Link><p className="preserve">{row.body}</p><form className="stack compact" onSubmit={event => { event.preventDefault(); const value = Object.fromEntries(new FormData(event.currentTarget)); action.run(() => api('/admin/support/' + row.id, 'PATCH', value), 'Support reply saved and member notified.'); }}><Field label="Private reply"><textarea name="reply" required minLength="3" maxLength="2000" defaultValue={row.reply}/></Field><Field label="Request status"><select name="status" defaultValue={row.status}><option value="open">Open</option><option value="resolved">Resolved</option></select></Field><div><button className="button" disabled={action.pending}>Send reply</button></div></form></article>)}
     {tab === 'audit' && records.data?.map(row => <article className="panel list-row" key={row.id}><div><strong>{row.action} · #{row.target_id}</strong><p>{row.note}</p></div><small>{date(row.created_at)}</small></article>)}
   </main>;
 }

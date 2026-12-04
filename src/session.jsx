@@ -5,7 +5,7 @@ import { Status } from './ui.jsx';
 
 const Session = createContext(null);
 export function SessionProvider({ children }) {
-  const session = useResource('/auth/me', 15000);
+  const session = useResource('/auth/me', 30000);
   return <Session.Provider value={{ ...session, user: session.data }}>{children}</Session.Provider>;
 }
 export const useSession = () => useContext(Session);

@@ -38,6 +38,13 @@ export async function get(name, key, context) {
   return record(await (context ? context.transaction.get(reference) : reference.get()));
 }
 
+export async function getMany(name, keys) {
+  const unique = [...new Set(keys.map(String))];
+  if (!unique.length) return new Map();
+  const snapshots = await firestore().getAll(...unique.map(key => collection(name).doc(key)));
+  return new Map(snapshots.map(snapshot => [snapshot.id, record(snapshot)]));
+}
+
 export async function list(name, options = {}, context) {
   let request = collection(name);
   for (const condition of options.where || []) request = request.where(...condition);

@@ -33,7 +33,7 @@ export function choice(value, options, label) {
 
 export function image(value) {
   const url = str(value, 400, 'image URL');
-  requireThat(!url || /^\/media\/[a-z0-9-]+\.jpg$/i.test(url) || /^https:\/\/images\.unsplash\.com\/[\w?&.=/%-]+$/.test(url),
+  requireThat(!url || /^\/media\/[a-z0-9-]+\.(?:jpg|webp|svg)$/i.test(url) || /^https:\/\/images\.unsplash\.com\/[\w?&.=/%-]+$/.test(url),
     400, 'Use a LINKR cover or an HTTPS image from images.unsplash.com.');
   return url;
 }
@@ -50,7 +50,7 @@ export async function matchesPassword(password, stored) {
 }
 
 export const rawSession = req => req.headers.cookie?.match(/(?:^|;\s*)linkr_session=([a-f0-9]{64})(?=;|$)/)?.[1];
-export const viewerFields = 'id,name,username,email,role,verification,bio,location,interests,avatar,cover,is_public';
+export const viewerFields = 'id,name,username,email,role,verification,bio,location,interests,avatar,cover,is_public,preferences,gaming,is_demo';
 
 export async function identify(req, res, next) {
   const token = rawSession(req);
