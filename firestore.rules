@@ -1,0 +1,10 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // The website uses the authorized Node.js REST API. All database access
+    // occurs server-side, where the Admin SDK applies endpoint authorization.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

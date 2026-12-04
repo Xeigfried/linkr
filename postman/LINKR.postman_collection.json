@@ -1,0 +1,735 @@
+{
+  "info": {
+    "name": "LINKR API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Run this ordered collection against a isolated Firestore preview namespace with seeded listings. It creates a fictional member and a pending verification for review. No credentials are included in the export."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:5173"
+    }
+  ],
+  "item": [
+    {
+      "name": "Smoke",
+      "item": [
+        {
+          "name": "Firestore health",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/health"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Database is connected', () => pm.expect(pm.response.json().database).to.equal('connected'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List activity categories",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/categories"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Discover seeded sports",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/activities?category=sports&available=true"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "const discovered = pm.response.json();",
+                  "if (discovered.items && discovered.items.length) pm.collectionVariables.set('activityId', discovered.items[0].id);",
+                  "pm.test('Returns real paginated activities', () => pm.expect(discovered.items).to.be.an('array').that.is.not.empty);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Public activity excludes private details",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/activities/{{activityId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Meeting information is private', () => pm.expect(pm.response.json()).not.to.have.property('meeting'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Administrator route requires a session",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/stats"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject invalid registration",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/register",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Register fictional member",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/register",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Demo Member\",\n  \"username\": \"{{username}}\",\n  \"email\": \"{{email}}\",\n  \"birth\": \"2000-01-01\",\n  \"password\": \"{{password}}\",\n  \"confirm\": \"{{password}}\",\n  \"consent\": true\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const id = pm.variables.replaceIn('{{$guid}}').replace(/-/g, '').slice(0, 12);",
+                  "for (const [key, value] of Object.entries({username: 'postman_' + id, email: id + '@example.invalid', password: pm.variables.replaceIn('{{$guid}}')})) pm.collectionVariables.set(key, value);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('memberId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject invalid password",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"incorrect\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Log in as fictional member",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Creates HttpOnly session cookie', () => pm.expect(pm.response.headers.get('Set-Cookie')).to.include('HttpOnly'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Restore session",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auth/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Identifies the member', () => pm.expect(pm.response.json().id).to.equal(Number(pm.collectionVariables.get('memberId'))));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject member access to moderation",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/stats"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject unverified participation",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/activities/{{activityId}}/join",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create demonstration verification record",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/verification",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"confirm\": true\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read verification status",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/verification/status"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Shows pending review', () => pm.expect(pm.response.json().status).to.equal('pending'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Edit account profile",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/users/me",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bio\": \"Fictional Postman bio\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read updated public profile",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/users/{{memberId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Shows saved bio', () => pm.expect(pm.response.json().bio).to.equal('Fictional Postman bio'));",
+                  "pm.test('Omits private email', () => pm.expect(pm.response.json()).not.to.have.property('email'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Save an activity",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/saved-activities",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"activity_id\": \"{{activityId}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read saved activities",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/saved-activities"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Saved listing is present', () => pm.expect(pm.response.json()[0].id).to.equal(Number(pm.collectionVariables.get('activityId'))));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete the saved activity",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/saved-activities/{{activityId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Confirm saved activity was removed",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/saved-activities"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Saved list is empty', () => pm.expect(pm.response.json()).to.deep.equal([]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "End authentication session",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/logout"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Confirm session ended",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auth/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Session is anonymous\", () => pm.expect(pm.response.json()).to.equal(null));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Activity CRUD",
+      "description": "Use a fictional demo-verified account. Set hostEmail and hostPassword in a local environment. The final request cancels the test listing.",
+      "item": [
+        {
+          "name": "Login as a verified host",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{hostEmail}}\",\n  \"password\": \"{{hostPassword}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get basketball category ID",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/categories"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "const sports = pm.response.json().find(function(entry) { return entry.slug === 'sports'; });",
+                  "pm.test('Sports category exists', () => pm.expect(sports).to.have.property('id'));",
+                  "pm.collectionVariables.set('sportsId', sports.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create basketball activity",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/activities",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"{{crudTitle}}\",\n  \"category_id\": \"{{sportsId}}\",\n  \"subcategory\": \"Basketball\",\n  \"mode\": \"in-person\",\n  \"location\": \"Quezon City\",\n  \"meeting\": \"Fictional private landmark\",\n  \"starts_at\": \"{{tomorrowUTC}}\",\n  \"description\": \"A fictional pickup game created by the Postman CRUD tests.\",\n  \"capacity\": 4,\n  \"fee\": 0\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('crudTitle', 'Postman basketball ' + pm.variables.replaceIn('{{$guid}}').slice(0, 8));",
+                  "pm.collectionVariables.set('tomorrowUTC', new Date(Date.now() + 86400000).toISOString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('crudId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read the created activity",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/activities/{{crudId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('The host can see the exact meeting details', () => pm.expect(pm.response.json().meeting).to.equal('Fictional private landmark'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update the activity guest capacity",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/activities/{{crudId}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"capacity\": 6\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Confirm the update persisted",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/activities/{{crudId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Updated capacity is persisted', () => pm.expect(pm.response.json().capacity).to.equal(6));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete the listing from active discovery",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/activities/{{crudId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Confirm cancellation in activity history",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/activities/{{crudId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('The listing is cancelled', () => pm.expect(pm.response.json().status).to.equal('cancelled'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Log out of the verified host account",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/logout"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

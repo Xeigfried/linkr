@@ -1,0 +1,128 @@
+[
+  {
+    "id": 1,
+    "slug": "sports",
+    "name": "Sports & Recreation",
+    "subcategories": [
+      "Basketball",
+      "Volleyball",
+      "Football",
+      "Badminton",
+      "Tennis",
+      "Table tennis",
+      "Running",
+      "Cycling",
+      "Gym and fitness",
+      "Swimming",
+      "Billiards",
+      "Pickleball",
+      "Chess"
+    ],
+    "fields": [
+      "Game format",
+      "Equipment"
+    ]
+  },
+  {
+    "id": 2,
+    "slug": "gaming",
+    "name": "Gaming & Esports",
+    "subcategories": [
+      "Valorant",
+      "Mobile Legends",
+      "League of Legends",
+      "Dota 2",
+      "Counter-Strike 2",
+      "Call of Duty Mobile",
+      "PUBG Mobile",
+      "Minecraft",
+      "Roblox",
+      "Online chess",
+      "Other multiplayer games"
+    ],
+    "fields": [
+      "Platform",
+      "Server or region",
+      "Rank",
+      "Preferred role",
+      "Game mode",
+      "Voice chat"
+    ]
+  },
+  {
+    "id": 3,
+    "slug": "social",
+    "name": "Social & Lifestyle",
+    "subcategories": [
+      "Party companion",
+      "Wedding plus-one",
+      "Concert companion",
+      "Movie buddy",
+      "Coffee buddy",
+      "Food trips",
+      "Museum visits",
+      "Shopping companion",
+      "Photography walks",
+      "Casual hangouts"
+    ],
+    "fields": []
+  },
+  {
+    "id": 4,
+    "slug": "travel",
+    "name": "Travel & Adventure",
+    "subcategories": [
+      "Travel buddy",
+      "Hiking companion",
+      "Road trips",
+      "Beach trips",
+      "Camping",
+      "Local tours",
+      "Group vacations"
+    ],
+    "fields": [
+      "Destination",
+      "Duration",
+      "Estimated budget",
+      "General itinerary"
+    ]
+  },
+  {
+    "id": 5,
+    "slug": "academics",
+    "name": "Study & Productivity",
+    "subcategories": [
+      "Study buddy",
+      "Group study",
+      "Coding partner",
+      "Project collaboration",
+      "Library sessions",
+      "Coworking sessions",
+      "Language exchange"
+    ],
+    "fields": [
+      "Subject"
+    ]
+  },
+  {
+    "id": 6,
+    "slug": "conversations",
+    "name": "Conversations",
+    "subcategories": [
+      "Late-night talks",
+      "Casual conversations",
+      "Music discussions",
+      "Book discussions",
+      "Shared hobbies",
+      "Online hangouts"
+    ],
+    "fields": []
+  },
+  {
+    "id": 7,
+    "slug": "other",
+    "name": "Other Activities",
+    "subcategories": [],
+    "fields": []
+  }
+]
