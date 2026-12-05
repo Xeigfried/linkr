@@ -1,5 +1,5 @@
 import { writeFileSync } from 'node:fs';
-import { firestore } from '../server/firestore.js';
+import { firestore } from '../../server/firestore.js';
 
 const destination = process.argv[2];
 if (!destination) throw new Error('Provide a private export destination outside the repository.');

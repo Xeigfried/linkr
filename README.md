@@ -24,14 +24,12 @@ Enable the local commit guard with `git config core.hooksPath scripts/hooks`. Ne
 | src | React pages, styles and browser API client |
 | server | REST API, authentication and permissions |
 | api | Vercel function entry point |
-| database | Database setup, sample seed, audit, backup/import and owner assignment |
 | public/media | Images used by the website |
-| tests | Backend workflow and administrator tests |
-| postman | Postman API collection |
-| scripts | Repository checks |
+| tests | Backend workflow tests and the Postman collection |
+| scripts | Repository checks, commit hook and database utilities |
 
 ## Documentation
 
-[API](docs/API.md) · [Database](docs/DATABASE.md) · [Deployment](docs/DEPLOYMENT.md) · [Security](docs/SECURITY.md) · [Administration](docs/ADMINISTRATION.md) · [Verification](docs/VERIFICATION.md) · [Testing](docs/TESTING.md) · [Postman](docs/POSTMAN.md) · [Demonstration](docs/DEMONSTRATION.md) · [Sample data](docs/SEED-DATA.md) · [Photo credits](docs/PHOTOGRAPHY.md) · [Additional photo sources](docs/PHOTO-SOURCES.md) · [Recovery record](docs/FIREBASE-MIGRATION.md) · [Rubric audit](docs/RUBRIC-AUDIT.md)
+[API](docs/API.md) · [Database](docs/DATABASE.md) · [Deployment](docs/DEPLOYMENT.md) · [Security](docs/SECURITY.md) · [Administration](docs/ADMINISTRATION.md) · [Testing](docs/TESTING.md) · [Demonstration](docs/DEMONSTRATION.md) · [Sample data](docs/SEED-DATA.md) · [Photo credits](docs/PHOTOGRAPHY.md) · [Recovery record](docs/FIREBASE-MIGRATION.md)
 
 The About page discloses sample profiles, stock portraits and activity histories. Actual members have independent persistent accounts. Verification is manual community-access approval, not identity verification. No government IDs or biometrics are collected. Payments, email recovery and private direct messages are outside the current scope.

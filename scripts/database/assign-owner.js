@@ -1,5 +1,5 @@
-import { assignPrimaryAdministrator } from '../server/admin-access.js';
-import { firestore } from '../server/firestore.js';
+import { assignPrimaryAdministrator } from '../../server/admin-access.js';
+import { firestore } from '../../server/firestore.js';
 
 const email = process.argv.find(value => value.startsWith('--email='))?.slice(8);
 if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Supply the registered owner email with --email=.');

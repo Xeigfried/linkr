@@ -26,7 +26,7 @@ Firestore transactions read documents before committing their writes. The reposi
 
 Discovery queries use indexed activity status, category, date/order fields, and public search grams. Full substring and additional filters are applied to ordered candidate pages, preserving the existing API behavior. Query batches are bounded, and results use the existing nine-card pagination. Categories use a short cache. Message retrieval loads up to 50 visible messages and supports older-message cursors. Notification lists are limited to 100.
 
-Timestamps are stored as Firestore timestamps and returned as ISO dates. The interface formats activity times in Philippine Standard Time. The category initializer preserves existing category IDs. `database/export.js` and `database/import.js` provide private document exports and repeatable imports with stable IDs. Exports include confidential account data and must stay outside GitHub.
+Timestamps are stored as Firestore timestamps and returned as ISO dates. The interface formats activity times in Philippine Standard Time. The category initializer preserves existing category IDs. `scripts/database/export.js` and `scripts/database/import.js` provide private document exports and repeatable imports with stable IDs. Exports include confidential account data and must stay outside GitHub.
 
 ## Presentation release additions
 

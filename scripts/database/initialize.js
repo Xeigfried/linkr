@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { atomic, firestore, get, put } from '../server/firestore.js';
+import { atomic, firestore, get, put } from '../../server/firestore.js';
 
 const categories = JSON.parse(readFileSync(new URL('./categories.json', import.meta.url)));
 await atomic(async context => {

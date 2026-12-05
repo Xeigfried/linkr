@@ -37,7 +37,7 @@ The only frontend source change is src/api.js, which skips polling while the pag
 
 ## Rollback procedure
 
-1. Pause production mutations before a planned restoration. Export the current database to an access-controlled location outside the repository with database/export.js and authorized backend credentials.
-2. Keep the current export and matching source together. Restore the selected private export into an isolated test prefix first using database/import.js with --confirm-target. Verify record parity and authentication before changing traffic.
+1. Pause production mutations before a planned restoration. Export the current database to an access-controlled location outside the repository with scripts/database/export.js and authorized backend credentials.
+2. Keep the current export and matching source together. Restore the selected private export into an isolated test prefix first using scripts/database/import.js with --confirm-target. Verify record parity and authentication before changing traffic.
 3. Reconcile records written after the selected backup. The importer upserts stable document IDs and does not remove additional documents. It is not an automatic destructive reset or a substitute for reconciling later writes.
 4. Deploy the matching reviewed source and environment settings, then repeat public health, session, CRUD and Postman checks before reopening writes. A private source archive and verified Git bundle remain outside the active repository for recovery.

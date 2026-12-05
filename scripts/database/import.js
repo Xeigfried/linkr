@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { firestore } from '../server/firestore.js';
+import { firestore } from '../../server/firestore.js';
 
 const source = process.argv[2];
 if (!source || process.argv[3] !== '--confirm-target') throw new Error('Supply an export and --confirm-target after checking the target project and collection prefix.');

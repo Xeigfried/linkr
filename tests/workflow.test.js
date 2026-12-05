@@ -23,7 +23,7 @@ test('LINKR workflows persist in Firestore and enforce account and activity boun
     }
   }
   await clearTestData();
-  const seedCategories = JSON.parse(readFileSync(new URL('../database/categories.json', import.meta.url)));
+  const seedCategories = JSON.parse(readFileSync(new URL('../scripts/database/categories.json', import.meta.url)));
   for (const category of seedCategories) {
     await put('categories', category.id, category);
     await put('categoryKeys', category.slug, { id: category.id });

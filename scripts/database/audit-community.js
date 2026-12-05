@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { firestore, list } from '../server/firestore.js';
+import { firestore, list } from '../../server/firestore.js';
 
 const names = ['users','activities','categories','participationRequests','reviews','messages','activityMemberships'];
 const records = Object.fromEntries(await Promise.all(names.map(async name => [name, await list(name)])));
@@ -27,7 +27,7 @@ for (const row of records.activities) {
   assert.ok(row.participant_ids.length <= row.capacity, 'Activity over capacity');
   const accepted = records.participationRequests.filter(request => request.activity_id === row.id && request.status === 'accepted').map(request => request.user_id).sort((a,b)=>a-b);
   assert.deepEqual([...row.participant_ids].sort((a,b)=>a-b),accepted,'Participant counts disagree');
-  if (row.image?.startsWith('/media/')) assert.ok(existsSync(fileURLToPath(new URL('../public'+row.image,import.meta.url))),'Missing cover asset');
+  if (row.image?.startsWith('/media/')) assert.ok(existsSync(fileURLToPath(new URL('../../public'+row.image,import.meta.url))),'Missing cover asset');
   assert.notEqual(row.status,'seed_pending','Incomplete seed publication');
 }
 const uniqueReviews = new Set(), totals = new Map();
@@ -39,7 +39,7 @@ for (const row of records.reviews) {
   const key=activity.id+'_'+row.author_id+'_'+row.subject_id;assert.ok(!uniqueReviews.has(key),'Duplicate review');uniqueReviews.add(key);
   const total=totals.get(row.subject_id)||{sum:0,count:0};total.sum+=row.overall;total.count++;totals.set(row.subject_id,total);
 }
-for(const user of users.values()){const total=totals.get(user.id)||{sum:0,count:0};assert.equal(user.rating_sum||0,total.sum,'Rating sum mismatch');assert.equal(user.rating_count||0,total.count,'Rating count mismatch');if(seeded(user)){assert.equal(user.role,'member');assert.equal(user.login_disabled,true);assert.equal(user.is_demo,true);assert.ok(existsSync(fileURLToPath(new URL('../public'+user.avatar,import.meta.url))),'Missing avatar');}}
+for(const user of users.values()){const total=totals.get(user.id)||{sum:0,count:0};assert.equal(user.rating_sum||0,total.sum,'Rating sum mismatch');assert.equal(user.rating_count||0,total.count,'Rating count mismatch');if(seeded(user)){assert.equal(user.role,'member');assert.equal(user.login_disabled,true);assert.equal(user.is_demo,true);assert.ok(existsSync(fileURLToPath(new URL('../../public'+user.avatar,import.meta.url))),'Missing avatar');}}
 for(const row of records.messages)assert.ok(activities.get(row.activity_id)?.host_id===row.user_id||requests.get(row.activity_id+'_'+row.user_id)?.status==='accepted','Message outside group');
 const report={checkedAt:new Date().toISOString(),prefix:process.env.FIRESTORE_COLLECTION_PREFIX||'',totalUsers:users.size,totalFictionalProfiles:records.users.filter(user=>user.is_demo||user.bio?.startsWith('Fictional LINKR demonstration profile.')).length,newFictionalProfiles:records.users.filter(seeded).length,totalActivities:activities.size,newSeededActivities:records.activities.filter(seeded).length,distinctSeededHosts:new Set(records.activities.filter(seeded).map(row=>row.host_id)).size,
   activitiesPerCategory:records.categories.map(category=>({category:category.name,total:records.activities.filter(row=>row.category_id===category.id).length,upcoming:records.activities.filter(row=>row.category_id===category.id&&row.status==='open'&&row.starts_at>new Date()).length})),

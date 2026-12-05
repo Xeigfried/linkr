@@ -1,13 +1,13 @@
 import { randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { atomic, firestore, get, put } from '../server/firestore.js';
-import { digest, hashPassword } from '../server/security.js';
-import { searchGrams } from '../server/activities.js';
+import { atomic, firestore, get, put } from '../../server/firestore.js';
+import { digest, hashPassword } from '../../server/security.js';
+import { searchGrams } from '../../server/activities.js';
 import { activityIdeas, activityPreferences, profiles, reviewLines } from './community-content.js';
 
 const version = 'community-2026-v2';
 const hour = 3600000, day = 24 * hour;
-for (const profile of profiles) if (!existsSync(new URL('../public' + profile.avatar, import.meta.url))) throw new Error('Missing local portrait asset.');
+for (const profile of profiles) if (!existsSync(new URL('../../public' + profile.avatar, import.meta.url))) throw new Error('Missing local portrait asset.');
 if (process.argv.includes('--assets-only')) { console.log('Validated 48 locally hosted stock portrait assets.'); process.exit(0); }
 
 const planned = activityIdeas.map((idea, index) => {
