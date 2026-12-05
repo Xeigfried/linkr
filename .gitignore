@@ -7,3 +7,22 @@ dist/
 private-backups/
 *serviceAccount*.json
 *firebase-admin*.json
+
+# Private credentials, exports, and local tooling must stay on this computer.
+private/
+**/private/
+private-backups/
+backups/
+.firebase/
+firebase-debug*.log
+*-firebase-adminsdk-*.json
+*service-account*.json
+*service_account*.json
+*credentials*.json
+*.pem
+*.key
+*.p12
+*.pfx
+*.bundle
+*.postman_environment.json
+*.postman_globals.json

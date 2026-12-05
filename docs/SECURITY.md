@@ -1,5 +1,11 @@
 # Security and privacy
 
+## Repository protection
+
+The December 5 repository audit checked 18 reachable commits across 15 local/remote references and 303 historical blobs. No actual environment files, private-key files or matching credential patterns were found. GitHub confirmed that the repository is private. `.env.example` is an intentionally tracked placeholder template containing no password, token or private key. Project IDs, Firestore indexes/rules, `firebase.json`, and `vercel.json` are application configuration, not backend credentials.
+
+Ignore rules exclude real environment files, private credential/export folders, common service-account filenames, keys and Postman environment exports. `.vercelignore` also prevents local credential files from being uploaded during CLI deployment. Run `npm run check:secrets` to scan tracked files. The local repository uses `git config core.hooksPath .githooks` to check staged files before each commit. New clones must enable that hook themselves. This guard detects common patterns; it does not replace private storage, review or credential rotation if a leak occurs. Published history was not rewritten.
+
 The browser calls the same-origin Node REST API over HTTPS. Firebase Admin credentials stay in sensitive Vercel configuration and a private local credential file outside GitHub. Firestore rules deny every direct browser read/write. Admin SDK access therefore depends on server-side session, role, ownership and participation checks.
 
 Passwords use salted scrypt. Session tokens are random; only SHA-256 digests are stored. Production cookies are Secure, HttpOnly and SameSite=Lax. Session versions invalidate access after password changes or restrictions. Fictional sign-in-disabled accounts are rejected at login, session creation and session identification. Normal profile edits cannot set roles, verification or fictional-account flags.

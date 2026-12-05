@@ -1,0 +1,25 @@
+# Production credentials are supplied by Vercel, never uploaded from local files.
+.env
+.env.*
+.git
+.github
+.githooks
+.firebase
+.vercel
+**/private/**
+private-backups/**
+backups/**
+**/*firebase-admin*.json
+**/*firebase-adminsdk*.json
+**/*serviceAccount*.json
+**/*service-account*.json
+**/*service_account*.json
+**/*credentials*.json
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+**/*.bundle
+**/*.log
+**/*.postman_environment.json
+**/*.postman_globals.json
