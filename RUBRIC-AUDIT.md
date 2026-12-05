@@ -13,4 +13,4 @@ Evidence-based estimate for December 5, 2026. The supplied brief gives these sev
 | Documentation, Demonstration, and Delivery | 10 | Private GitHub history/feature branch, deployed Vercel release, updated API/data/security/seed/demo/defense docs and actual results. Physical cellular demonstration remains pending. | 9 |
 | **Total** | **100** | | **93** |
 
-See docs/FINAL-RELEASE.md, docs/TESTING.md and docs/QA-RESULTS.json for the evidence and its limits.
+See docs/TESTING.md for the evidence and its limits.

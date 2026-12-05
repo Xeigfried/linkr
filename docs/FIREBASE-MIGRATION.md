@@ -1,6 +1,6 @@
 # Firebase release record
 
-This page records the December 4 migration. For the December 5 community expansion and latest production results, see FINAL-RELEASE.md.
+This page records the December 4 migration. For the December 5 community expansion and latest production results, see TESTING.md.
 
 The migrated application preserves the original React interface and REST contracts. Cloud Firestore Standard in Singapore uses the free Spark plan. Admin SDK credentials remain private on the backend, and direct browser database access is denied.
 

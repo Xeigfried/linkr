@@ -1,50 +1,37 @@
 # LINKR · Find your people
 
-LINKR is a BSIT-3C academic project for discovering and hosting platonic activities in the Philippines. Hosts approve participation requests. Accepted guests can see private meeting information and coordinate through group chat.
+A BSIT-3C activity community built with React, Vite, Express and Firebase Cloud Firestore. Hosts approve participation requests; accepted members coordinate through activity group chat.
 
-## Architecture
-
-React, Vite, React Router, JavaScript, custom CSS, Manrope, and Lucide render the interface. Express exposes the same-origin Node.js REST API on Vercel. Firebase Cloud Firestore stores persistent account, activity, community, and moderation documents. The Firebase Admin SDK runs exclusively on the backend. Postman and Newman exercise the real API.
-
-```mermaid
-flowchart LR
-  B[React browser interface] -->|HTTPS JSON and secure cookie| A[Node.js REST API on Vercel]
-  A -->|Firebase Admin SDK| D[(Cloud Firestore in Singapore)]
-  P[Postman and Newman] -->|HTTPS JSON| A
-  G[Private GitHub source] --> V[Vercel build and deployment]
-```
-
-The browser uses the Node API for all data operations. Firestore rules deny direct client access. Each protected API endpoint validates sessions, roles, ownership, and participation. The interface and static photographs retain their original implementation.
+- Website: https://linkr-ten.vercel.app
+- Database: Cloud Firestore, accessed only by the Node.js backend.
+- Deployment: Vercel; private credentials stay outside GitHub.
 
 ## Development
 
-Use Node.js 24, install the locked dependencies with `npm ci`, and copy `.env.example` to an ignored `.env`. Configure the Firebase project and the path to a private service-account JSON stored outside the repository. Run `node --env-file=.env database/initialize.js` for initial categories, then `npm run dev`.
+Use Node.js 24 and run `npm ci`. Copy `.env.example` to the ignored `.env` and configure a private service-account path outside this repository. Keep `FIRESTORE_COLLECTION_PREFIX=preview_` for development. Run `npm run dev` to start the app.
 
-The development server serves React and the API at one origin. `npm run lint` checks source quality and `npm run build` creates production assets. The workflow suite requires `NODE_ENV=test`, `FIRESTORE_COLLECTION_PREFIX=test_`, and authorized Firebase credentials. It creates and clears only the disposable test collections. Avoid concurrent runs against that same test prefix. `npm run postman` runs the exported Smoke collection against the configured API origin.
+- `npm run lint` — source checks.
+- `npm run build` — production build.
+- `npm run check:secrets` — tracked-file credential checks.
+- `npm run postman` — exported Smoke collection against the configured API origin.
 
-## Authentication and privacy
+Enable the local commit guard with `git config core.hooksPath .githooks`. Never commit real environment files or backend credentials. See [testing](docs/TESTING.md) before running database tests; they require the isolated `test_` namespace and must run serially.
 
-Existing account identifiers and salted scrypt credentials are retained securely. Password hashes live in separate server-only credential documents. Random session tokens are stored as SHA-256 digests and transmitted through HttpOnly, SameSite=Lax cookies with Secure enabled in production. Session versions invalidate access after a password change or restriction. Attempts are rate-limited using transactional documents.
+## Project folders
 
-Public responses exclude private credentials, birth dates, email addresses, and exact meeting locations. Profile visibility limits biography, reviews, and history. Approval, capacity enforcement, review changes, and moderation use Firestore transactions. Identity verification remains an explicitly fictional academic workflow.
+| Folder | Purpose |
+| --- | --- |
+| src | React pages, styles and browser API client |
+| server | REST API, authentication and permissions |
+| api | Vercel function entry point |
+| database | Database setup, sample seed, audit, backup/import and owner assignment |
+| public/media | Images used by the website |
+| tests | Backend workflow and administrator tests |
+| postman | Postman API collection |
+| scripts | Repository checks |
 
-## Supporting material
+## Documentation
 
-- [Database design](docs/DATABASE.md)
-- [REST API](docs/API.md)
-- [Postman testing](docs/POSTMAN.md)
-- [Testing record](docs/TESTING.md)
-- [Deployment](docs/DEPLOYMENT.md)
-- [Delivery record](docs/DELIVERY.md)
-- [Demonstration](docs/DEMONSTRATION.md)
-- [Defense reviewer](docs/DEFENSE-REVIEWER.md)
-- [Rubric audit](RUBRIC-AUDIT.md)
-- [Photo credits](docs/PHOTOGRAPHY.md)
+[API](docs/API.md) · [Database](docs/DATABASE.md) · [Deployment](docs/DEPLOYMENT.md) · [Security](docs/SECURITY.md) · [Administration](docs/ADMINISTRATION.md) · [Verification](docs/VERIFICATION.md) · [Testing](docs/TESTING.md) · [Postman](docs/POSTMAN.md) · [Demonstration](docs/DEMONSTRATION.md) · [Sample data](docs/SEED-DATA.md) · [Photo credits](docs/PHOTOGRAPHY.md) · [Additional photo sources](docs/PHOTO-SOURCES.md) · [Recovery record](docs/FIREBASE-MIGRATION.md) · [Rubric audit](RUBRIC-AUDIT.md)
 
-## Presentation release and scope
-
-The app supports activity group chats, in-app notifications, saved activities, attendance, reviews, reporting, blocking, and administrator moderation. Photos use bundled assets or approved HTTPS image URLs. Fees are informational. Email recovery, payments, profile following, and private direct messages remain outside the implemented workflow. Account deletion anonymizes the member while retaining community and moderation history. Reminders are checked when Notifications opens.
-
-The December 5 release includes a paginated community directory, private in-app support, expanded moderator tools, review editing and rating distributions, linked participant avatars, mobile quick navigation and incremental chat updates. Fictional members and their example activities/reviews are labeled. Actual registered users have independent persistent workflows.
-
-See [release report](docs/FINAL-RELEASE.md), [seed instructions](docs/SEED-DATA.md), [security](docs/SECURITY.md), and [actual verification](docs/TESTING.md).
+The About page discloses sample profiles, stock portraits and activity histories. Actual members have independent persistent accounts. Verification is manual community-access approval, not identity verification. No government IDs or biometrics are collected. Payments, email recovery and private direct messages are outside the current scope.
