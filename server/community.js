@@ -30,7 +30,8 @@ community.get('/users/:id', async (req, res) => {
   const userId = id(req.params.id);
   const user = await get('users', userId);
   requireThat(user?.status === 'active', 404, 'Profile not found.');
-  const basic = { id: user.id, name: user.name, username: user.username, avatar: user.avatar, verification: user.verification, is_public: user.is_public, is_demo: Boolean(user.is_demo) };
+  const account_label = user.role === 'admin' ? (user.is_owner ? 'Primary administrator' : 'Administrator') : 'Member';
+  const basic = { id: user.id, name: user.name, username: user.username, avatar: user.avatar, verification: user.verification, is_public: user.is_public, is_demo: Boolean(user.is_demo), account_label };
   if (!user.is_public && req.viewer?.id !== userId) return res.json({ ...basic, is_public: false });
   const memberships = await list('activityMemberships', { where: [['user_id', '==', userId]] });
   const plans = (await Promise.all(memberships.map(async membership => {
