@@ -38,3 +38,7 @@ Licensed Unsplash photographs illustrate activity types and locations. They are 
 | museum.jpg | https://images.unsplash.com/photo-1761563071832-e548e022a706 |
 | shopping.jpg | https://images.unsplash.com/photo-1666204576276-72733ace579a |
 | camping.jpg | https://unsplash.com/photos/a-green-and-white-tent-in-a-forest-8mNp1hMHzn4 |
+
+## Member portrait refresh
+
+The 48 member-N.jpg files replace the original illustrated avatars. Each exact source URL and character assignment is recorded in database/portrait-sources.json. Random User Generator states its photos were selected from the authorized UI Faces section: https://randomuser.me/copyright . The photos illustrate labeled fictional demonstration characters. The pictured people are not identified as these characters, LINKR members, meetup participants or review authors. Existing natural names were retained; no real personal identities were imported.

@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { atomic, firestore, get, put } from '../server/firestore.js';
 import { digest, hashPassword } from '../server/security.js';
 import { searchGrams } from '../server/activities.js';
@@ -7,15 +7,8 @@ import { activityIdeas, activityPreferences, profiles, reviewLines } from './com
 
 const version = 'community-2026-v2';
 const hour = 3600000, day = 24 * hour;
-function avatar(index) {
-  const skin = ['#d9a77e','#a9714d','#e8bb95','#8f5b3e','#c38b62','#edc7a3'][index % 6];
-  const shirt = ['#183d2d','#66795d','#927b61','#405e68','#a06c51','#515a7b'][index % 6];
-  const hair = ['#30251f','#211e1b','#4f362a','#443a2d'][index % 4];
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160"><rect width="160" height="160" rx="80" fill="${index % 2 ? '#e6e4d5' : '#ccd8c4'}"/><circle cx="129" cy="27" r="35" fill="#fffefa" opacity=".3"/><path d="M22 160v-19c0-32 116-32 116 0v19" fill="${shirt}"/><path d="M65 106h30v24c-9 11-21 11-30 0" fill="${skin}"/><ellipse cx="80" cy="76" rx="37" ry="45" fill="${skin}"/><path d="M43 75V55c0-40 75-43 75 3v24l-10-30c-16 11-38 8-52 1z" fill="${hair}"/>${index % 3 === 0 ? `<path d="M43 69c-8 38-9 44-1 59h17V73M117 67c8 31 11 48 1 61h-15V74" fill="${hair}"/>` : ''}<path d="M61 78h9m20 0h9" stroke="#30251f" stroke-width="3" stroke-linecap="round"/><path d="M73 96q7 6 14 0" fill="none" stroke="#7d4636" stroke-width="2.5" stroke-linecap="round"/>${index % 5 === 0 ? '<path d="M55 71h20v16H55zm30 0h20v16H85zm-10 5h10" fill="none" stroke="#384a3b" stroke-width="2.5"/>' : ''}<path d="M61 126l19 14 19-14" fill="none" stroke="#fffefa" stroke-opacity=".55" stroke-width="3"/></svg>`;
-}
-mkdirSync(new URL('../public/media/', import.meta.url), { recursive: true });
-for (let i = 0; i < profiles.length; i++) writeFileSync(new URL('../public/media/member-' + (i + 1) + '.svg', import.meta.url), avatar(i));
-if (process.argv.includes('--assets-only')) { console.log('Prepared 48 original illustrated fictional avatars.'); process.exit(0); }
+for (const profile of profiles) if (!existsSync(new URL('../public' + profile.avatar, import.meta.url))) throw new Error('Missing local portrait asset.');
+if (process.argv.includes('--assets-only')) { console.log('Validated 48 locally hosted stock portrait assets.'); process.exit(0); }
 
 const planned = activityIdeas.map((idea, index) => {
   const pool = profiles.map((profile, i) => ({ ...profile, i })).filter(profile => (profile.topics.includes(idea[0]) || (idea[0] === 7 && profile.category === 3)) && !profile.newMember);
@@ -127,7 +120,7 @@ for (const [index, profile] of profiles.entries()) {
   const preferences = activityPreferences(profile, planned.filter(plan => plan.host === index).map(plan => plan.idea[1]), planned.filter(plan => plan.members.includes(index)).map(plan => plan.idea[1]));
   add('users', userId, { id: userId, name: profile.name, username: profile.username, email, birth: '1998-01-01',
     bio: profile.bio, location: profile.location, ...preferences, gaming: profile.gaming,
-    avatar: '/media/member-' + (index + 1) + '.svg', cover: '/media/' + ({ 1: 'hoops', 2: 'gaming', 3: 'coffee', 4: 'hike', 5: 'study', 6: 'books' }[profile.category]) + '.jpg',
+    avatar: profile.avatar, cover: '/media/' + ({ 1: 'hoops', 2: 'gaming', 3: 'coffee', 4: 'hike', 5: 'study', 6: 'books' }[profile.category]) + '.jpg',
     role: 'member', status: 'active', verification: profile.newMember ? 'unverified' : 'verified', is_public: 0, session_version: 0, is_demo: true, login_disabled: true,
     rating_sum: total.sum, rating_count: total.count, created_at: new Date(anchor.getTime() - (profile.newMember ? 2 : 45 + index * 5) * day) });
   add('credentials', userId, { password_hash: await hashPassword(randomBytes(32).toString('hex')) });

@@ -49,7 +49,7 @@ const rows = [
   ['Zia Marasigan','General Santos City',6,'Trying new hobbies without buying all the equipment first. A friendly introduction goes a long way.','Creative hobbies, casual conversations, drawing'],
   ['Anton Delos Reyes','Batangas City',6,'A new member looking for a small online group. I like films, chess puzzles, and hearing different perspectives.','Online hangouts, books, chess']
 ];
-export const profiles = rows.map(([name, location, category, bio, interests], index) => ({ name, location, category, bio, interests,
+export const profiles = rows.map(([name, location, category, bio, interests], index) => ({ name, location, category, bio, interests, avatar: '/media/member-' + (index + 1) + '.jpg',
   username: 'linkr_' + name.toLowerCase().replace(/[^a-z ]/g, '').split(' ').join('_'),
   topics: [...new Set([category, category === 1 ? (index % 3 === 0 ? 4 : 3) : category === 2 ? 5 : category === 4 ? 1 : 6])],
   preferences: category === 2 ? 'Online sessions after work; friendly voice chat; no pressure to rank up.' : category === 5 ? 'Small groups, a clear goal, and time for breaks.' : 'Small groups, public venues, clear plans and a relaxed pace.',

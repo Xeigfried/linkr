@@ -4,7 +4,7 @@ Verified on December 5, 2026. Public website https://linkr-ten.vercel.app. Priva
 
 ## Community snapshot
 
-The database contains 65 account records, including 51 disclosed fictional profiles. This release added 48 original fictional profiles with illustrated avatars and personalized biographies, interests, locations and activity preferences. The three earlier disclosed examples remain. Existing registered accounts were preserved. The account count is not a claim about real human users.
+The database contains 65 account records, including 51 disclosed fictional profiles. This release added 48 original fictional profiles with stock portrait photos and personalized biographies, interests, locations and activity preferences. The three earlier disclosed examples remain. Existing registered accounts were preserved. The account count is not a claim about real human users.
 
 There are 78 activity records, including 63 new examples. All 55 supported activity types have an upcoming listing. The new records use 41 distinct hosts. Eight new completed activities support 80 seeded reviews from 38 distinct authors. In total, 84 reviews have 41 distinct authors. Ratings include seven three-star, eighteen four-star and fifty-nine five-star records. New members do not receive fabricated ratings.
 
@@ -30,7 +30,7 @@ This release adds a paginated community directory, linked participant avatar gro
 
 Home, Explore, activity cards and details, profiles, settings, messages, notifications, support, administrative panels, information pages and the 404 page were refined. The LINKR wordmark, headline, Manrope typography and heritage palette remain. Motion is restrained, with existing hover effects, a brief page entrance, and reduced-motion rules. Mobile navigation includes an authenticated quick-access dock, safe-area spacing and 16px inputs. Native iOS sharing and animation smoothness still need physical Safari testing.
 
-Sixteen licensed illustrative activity photographs and 48 original SVG avatars were added. WebP alternatives reduce delivered image size. Directory/search pagination, batched activity/host lookups, incremental message polling and hidden-tab pauses reduce repeated database work. No heavy frontend dependency was added.
+Sixteen licensed illustrative activity photographs were added. The 48 illustrated avatars were subsequently replaced with locally hosted stock portrait photos; these do not identify the fictional characters or their review authors. WebP alternatives reduce delivered image size. Directory/search pagination, batched activity/host lookups, incremental message polling and hidden-tab pauses reduce repeated database work. No heavy frontend dependency was added.
 
 ## Actual verification
 

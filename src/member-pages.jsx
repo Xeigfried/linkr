@@ -15,7 +15,7 @@ export function Community() {
   const items = [...previous, ...(people.data?.items || [])];
   return <main id="main" className="wrap page stack">
     <div className="section-title"><div className="page-title"><p className="eyebrow"><span/> Shared interests, different stories</p><h1>Meet the community.</h1><p>Start with something you have in common.</p></div><ButtonLink to="/explore" variant="secondary">Find an activity</ButtonLink></div>
-    <p className="community-note">Profiles marked “Fictional member” are original demonstration characters. Their activities and reviews illustrate LINKR; they are not claims about real members or customer experiences.</p>
+    <p className="community-note">Profiles marked “Fictional member” are original demonstration characters. Their activities and reviews illustrate LINKR; they are not claims about real members or customer experiences. Portraits are stock photos; the pictured people are not these characters and did not write their reviews.</p>
     <Status {...people}/>
     <div className="member-grid">{items.map(person => <article className="panel member-card" key={person.id}>
       <Link className="member-identity" to={'/profiles/' + person.id}><Avatar item={person} size="large"/><h2>{person.name}</h2><span>@{person.username}</span></Link>
