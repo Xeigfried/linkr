@@ -2945,6 +2945,245 @@
               }
             }
           ]
+        },
+        {
+          "name": "Anonymous cannot inspect administrator access",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/administrators",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401',()=>pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Member cannot inspect administrator access",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/administrators",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "{{participantCookie}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403',()=>pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Additional administrator cannot manage administrators",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/administrators",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "{{adminCookie}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403',()=>pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Additional administrator cannot grant roles",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/admin/administrators/{{hostId}}",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "{{adminCookie}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"role\":\"admin\",\"currentPassword\":\"invalid-qa-only\",\"note\":\"Forbidden test role grant.\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403',()=>pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Administrators can paginate member records",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/users?limit=2",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "{{adminCookie}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200',()=>pm.response.to.have.status(200));",
+                  "pm.test('Bounded page and no credential hashes',()=>{const rows=pm.response.json();pm.expect(rows.length).to.be.at.most(2);pm.expect(rows.every(r=>!('password_hash' in r))).to.be.true;});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid administrator page limit rejected",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/users?limit=101",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "{{adminCookie}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400',()=>pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Profile cannot inject ownership or verification",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/users/me",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "{{participantCookie}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"role\":\"admin\",\"is_owner\":true,\"verification\":\"unverified\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204',()=>pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Profile privilege fields remain protected",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auth/me",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "{{participantCookie}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200',()=>pm.response.to.have.status(200));",
+                  "pm.test('Member remains non-owner',()=>{const me=pm.response.json();pm.expect(me.role).to.eql('member');pm.expect(Boolean(me.is_owner)).to.eql(false);pm.expect(me.verification).to.eql('verified');});"
+                ]
+              }
+            }
+          ]
         }
       ]
     }

@@ -50,7 +50,7 @@ export async function matchesPassword(password, stored) {
 }
 
 export const rawSession = req => req.headers.cookie?.match(/(?:^|;\s*)linkr_session=([a-f0-9]{64})(?=;|$)/)?.[1];
-export const viewerFields = 'id,name,username,email,role,verification,bio,location,interests,avatar,cover,is_public,preferences,gaming,is_demo';
+export const viewerFields = 'id,name,username,email,role,is_owner,verification,bio,location,interests,avatar,cover,is_public,preferences,gaming,is_demo';
 
 export async function identify(req, res, next) {
   const token = rawSession(req);

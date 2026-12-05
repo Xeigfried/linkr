@@ -84,10 +84,15 @@ function CategoryEditor({ category, action }) {
 }
 
 export function Admin() {
+  const { user } = useSession();
   const [tab, setTab] = useState('verifications');
-  const stats = useResource('/admin/stats');
-  const records = useResource(tab === 'categories' ? '/categories' : '/admin/' + tab);
+  const [pages, setPages] = useState([]);
+  const [filter, setFilter] = useState('pending');
+  const paginated = !['categories', 'administrators'].includes(tab);
+  const stats = useResource('/admin/stats', 30000);
+  const records = useResource(tab === 'categories' ? '/categories' : '/admin/' + tab + (paginated ? '?limit=25' + (pages.length ? '&after=' + pages.at(-1) : '') + (['verifications', 'reports'].includes(tab) ? '&status=' + filter : '') : ''), 30000);
   const action = useAction(() => { records.reload(); stats.reload(); });
+  const labels = { members: 'Account records', activities: 'Activities', reports: 'Open reports', pending: 'Pending demo verification', reviews: 'Reviews', administrators: 'Administrators', suspended: 'Suspended accounts', demoProfiles: 'Demo profiles' };
   function handle(event, endpoint) {
     event.preventDefault();
     const data = Object.fromEntries(new FormData(event.currentTarget));
@@ -96,10 +101,11 @@ export function Admin() {
     action.run(() => api(endpoint, 'PATCH', data), 'Decision recorded.');
   }
   return <main id="main" className="wrap page stack">
-    <div className="page-title"><h1>Community administration</h1><p>Review verification requests, respond to reports, and manage categories.</p></div>
+    <div className="page-title"><p className="eyebrow">{user.is_owner ? 'Primary administrator' : 'Administrator'}</p><h1>Community administration</h1><p>Manage members, demonstration verification, activities and community safety.</p></div>
     <Status {...stats}/><Status {...records}/><Status {...action}/>
-    {stats.data && <div className="stats">{Object.entries(stats.data).map(([key, value]) => <div className="panel" key={key}><strong>{value}</strong><span>{key}</span></div>)}</div>}
-    <div className="tabs">{Object.entries(tabs).map(([key,label]) => <button key={key} aria-pressed={tab === key} onClick={() => setTab(key)}>{label}</button>)}</div>
+    {stats.data && <div className="stats">{Object.entries(stats.data).map(([key, value]) => <div className="panel" key={key}><strong>{value}</strong><span>{labels[key] || key}</span></div>)}</div>}
+    <div className="tabs" aria-label="Administration sections">{Object.entries({ ...tabs, ...(user.is_owner ? { administrators: 'Administrators' } : {}) }).map(([key,label]) => <button key={key} aria-pressed={tab === key} onClick={() => { setTab(key); setPages([]); setFilter(key === 'verifications' ? 'pending' : 'open'); }}>{label}</button>)}</div>
+    {['verifications', 'reports'].includes(tab) && <Field label="Show records"><select value={filter} onChange={event => { setFilter(event.target.value); setPages([]); }}><option value={tab === 'verifications' ? 'pending' : 'open'}>{tab === 'verifications' ? 'Pending verification' : 'Open reports'}</option><option value="all">All decisions and requests</option></select></Field>}
     {records.data?.length === 0 && tab !== 'categories' && <Empty title="No records in this view"/>}
     {tab === 'verifications' && records.data?.map(row => <article className="panel stack compact" key={row.id}>
       <div className="list-row"><Link to={'/profiles/' + row.user_id}>{row.name} (@{row.username})</Link><span className="status-label">{row.status}</span></div>
@@ -119,7 +125,7 @@ export function Admin() {
       </form>}</article>)}
     {tab === 'users' && records.data?.map(row => <article className="panel stack compact" key={row.id}>
       <div className="list-row"><strong>{row.name} (@{row.username})</strong><span className="status-label">{row.status}</span></div>
-      <p>{row.role} · {row.verification}</p>
+      <p>Account #{row.id} · {row.is_owner ? 'Primary administrator' : row.role} · {row.verification}{row.is_demo ? ' · Demo profile' : ''}</p><p className="muted">{row.email}</p>
       {row.role !== 'admin' && <form className="stack compact" onSubmit={event => handle(event, '/admin/users/' + row.id + '/status')}>
         <Field label="Moderation note"><input name="note" minLength="3" maxLength="500" required/></Field>
         <div className="actions"><button className="button secondary" value="warning" disabled={action.pending}>Warn</button>
@@ -131,6 +137,20 @@ export function Admin() {
     {tab === 'activities' && records.data?.map(row => <article className="panel stack compact" key={row.id}><div className="list-row"><Link to={'/activities/' + row.id}>{row.title}</Link><span className="status-label">{row.status}</span></div><p>{date(row.starts_at)} · Host #{row.host_id}</p>{row.status === 'open' && <form className="form-grid" onSubmit={event => { event.preventDefault(); const note = new FormData(event.currentTarget).get('note'); action.run(() => api('/admin/activities/' + row.id, 'PATCH', { note }), 'Activity cancelled and participants notified.'); }}><Field label="Moderation reason"><input name="note" required minLength="3" maxLength="500"/></Field><div><button className="button danger" disabled={action.pending}>Cancel activity</button></div></form>}</article>)}
     {tab === 'reviews' && records.data?.map(row => <article className="panel stack compact" key={row.id}><div className="list-row"><Link to={'/profiles/' + row.subject_id}>Profile #{row.subject_id}</Link><strong>★ {row.overall}/5</strong></div><p>{row.body}</p><Link to={'/activities/' + row.activity_id}>View completed activity</Link><form className="form-grid" onSubmit={event => { event.preventDefault(); const note = new FormData(event.currentTarget).get('note'); if (window.confirm('Remove this review and its rating?')) action.run(() => api('/admin/reviews/' + row.id, 'PATCH', { note, remove: true }), 'Review removed and rating recalculated.'); }}><Field label="Removal reason"><input name="note" required minLength="3" maxLength="500"/></Field><div><button className="button danger" disabled={action.pending}>Remove review</button></div></form></article>)}
     {tab === 'support' && records.data?.map(row => <article className="panel stack compact" key={row.id}><div className="list-row"><h2>{row.topic} · #{row.id}</h2><span className="status-label">{row.status}</span></div><Link to={'/profiles/' + row.user_id}>{row.name}</Link><p className="preserve">{row.body}</p><form className="stack compact" onSubmit={event => { event.preventDefault(); const value = Object.fromEntries(new FormData(event.currentTarget)); action.run(() => api('/admin/support/' + row.id, 'PATCH', value), 'Support reply saved and member notified.'); }}><Field label="Private reply"><textarea name="reply" required minLength="3" maxLength="2000" defaultValue={row.reply}/></Field><Field label="Request status"><select name="status" defaultValue={row.status}><option value="open">Open</option><option value="resolved">Resolved</option></select></Field><div><button className="button" disabled={action.pending}>Send reply</button></div></form></article>)}
-    {tab === 'audit' && records.data?.map(row => <article className="panel list-row" key={row.id}><div><strong>{row.action} · #{row.target_id}</strong><p>{row.note}</p></div><small>{date(row.created_at)}</small></article>)}
+    {tab === 'audit' && records.data?.map(row => <article className="panel list-row" key={row.id}><div><strong>{row.action} · #{row.target_id}</strong><p>{row.note}</p></div><small>{row.administrator} · {date(row.created_at)}</small></article>)}
+    {tab === 'administrators' && <section className="panel stack"><h2>Administrator access</h2><p>Only the primary administrator can grant or revoke access. Use an existing active member’s account number from Members. Every change requires your current password, ends that member’s sessions, sends a notification and creates an audit entry.</p>
+      {records.data?.map(row => <article className="list-row" key={row.id}><div><strong>{row.name} · #{row.id}</strong><p>{row.email}</p></div><span className="status-label">{row.is_owner ? 'Primary administrator · protected' : row.status}</span></article>)}
+      <form className="form-grid" onSubmit={event => {
+        event.preventDefault(); const form = event.currentTarget; const values = Object.fromEntries(new FormData(form)); const target = values.target; delete values.target;
+        action.run(async () => { try { await api('/admin/administrators/' + target, 'PATCH', values); form.reset(); } finally { form.elements.currentPassword.value = ''; } }, 'Administrator access updated. The member must sign in again.');
+      }}>
+        <Field label="Member account number"><input name="target" type="number" min="1" step="1" required/></Field>
+        <Field label="Access"><select name="role"><option value="admin">Grant administrator access</option><option value="member">Revoke administrator access</option></select></Field>
+        <Field label="Reason for change"><input name="note" required minLength="3" maxLength="500"/></Field>
+        <Field label="Your current password"><input name="currentPassword" type="password" autoComplete="current-password" required maxLength="128"/></Field>
+        <div><button className="button" disabled={action.pending}>Save administrator access</button></div>
+      </form><p className="muted">The primary administrator is protected from demotion, suspension and account deletion. Ownership transfers require private backend review.</p>
+    </section>}
+    {paginated && <nav className="actions" aria-label="Admin record pages"><button className="button secondary" disabled={!pages.length || records.loading || action.pending} onClick={() => setPages(previous => previous.slice(0, -1))}>Newer records</button><span>Page {pages.length + 1}</span><button className="button secondary" disabled={records.loading || action.pending || records.data?.length !== 25} onClick={() => setPages(previous => [...previous, records.data.at(-1).id])}>Older records</button></nav>}
   </main>;
 }

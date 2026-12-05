@@ -3,6 +3,7 @@ import { atomic, get, insert, list, put } from './firestore.js';
 import { cancelActivity, notify, rating } from './activities.js';
 import { removeReview } from './community.js';
 import { choice, id, number, requireThat, str, throttle, viewer } from './security.js';
+import { adminPage } from './admin-pagination.js';
 
 export const memberTools = Router();
 memberTools.get('/community', async (req, res) => {
@@ -29,7 +30,7 @@ memberTools.get('/support-requests', async (req, res) => {
 });
 memberTools.get('/admin/support', async (req, res) => {
   viewer(req, 'admin');
-  const rows = await list('supportRequests', { order: [['id', 'desc']], limit: 100 });
+  const rows = await list('supportRequests', adminPage(req));
   res.json(await Promise.all(rows.map(async row => ({ ...row, name: (await get('users', row.user_id))?.name || 'Deleted member' }))));
 });
 memberTools.patch('/admin/support/:id', async (req, res) => {
@@ -48,7 +49,7 @@ memberTools.patch('/admin/support/:id', async (req, res) => {
 });
 memberTools.get('/admin/activities', async (req, res) => {
   viewer(req, 'admin');
-  const rows = await list('activities', { order: [['id', 'desc']], limit: 100 });
+  const rows = await list('activities', adminPage(req));
   res.json(rows.map(({ id, title, status, host_id, starts_at, is_demo }) => ({ id, title, status, host_id, starts_at, is_demo: Boolean(is_demo) })));
 });
 memberTools.patch('/admin/activities/:id', async (req, res) => {
@@ -65,7 +66,7 @@ memberTools.patch('/admin/activities/:id', async (req, res) => {
 });
 memberTools.get('/admin/reviews', async (req, res) => {
   viewer(req, 'admin');
-  res.json(await list('reviews', { order: [['id', 'desc']], limit: 100 }));
+  res.json(await list('reviews', adminPage(req)));
 });
 memberTools.patch('/admin/reviews/:id', async (req, res) => {
   const adminId = viewer(req, 'admin');

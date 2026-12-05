@@ -1,23 +1,31 @@
 import { Router } from 'express';
-import { atomic, count, get, insert, list, put, removeWhere } from './firestore.js';
+import { atomic, count, get, getMany, insert, list, put, removeWhere } from './firestore.js';
 import { cancelActivity, invalidateCategories, lockActivity, notify } from './activities.js';
 import { removeReview } from './community.js';
-import { choice, id, requireThat, str, viewer } from './security.js';
+import { choice, id, requireThat, str, throttle, viewer } from './security.js';
+import { administrators, changeAdministrator, requireOwner } from './admin-access.js';
+import { adminPage } from './admin-pagination.js';
 
 export const admin = Router();
 admin.use((req, res, next) => { viewer(req, 'admin'); next(); });
 const audit = (adminId, action, targetId, note, context) => insert('moderationLogs', { admin_id: adminId, action, target_id: targetId, note }, context);
-async function prioritized(name, firstStatus, remainingStatuses) {
+async function prioritized(name, firstStatus, remainingStatuses, req) {
+  if (req.query.status && req.query.status !== 'all') {
+    const status = choice(req.query.status, [firstStatus, ...remainingStatuses], 'record status');
+    return list(name, { ...adminPage(req), where: [['status', '==', status]] });
+  }
+  if (req.query.after || req.query.limit) return list(name, adminPage(req));
   const first = await list(name, { where: [['status', '==', firstStatus]], order: [['id', 'desc']], limit: 100 });
   if (first.length === 100) return first;
   return [...first, ...await list(name, { where: [['status', 'in', remainingStatuses]], order: [['id', 'desc']], limit: 100 - first.length })];
 }
 admin.get('/verifications', async (req, res) => {
-  const rows = await prioritized('verifications', 'pending', ['verified', 'rejected']);
-  res.json(await Promise.all(rows.map(async row => {
-    const user = await get('users', row.user_id);
-    return { id: row.id, status: row.status, note: row.note, created_at: row.created_at, user_id: user.id, name: user.name, username: user.username };
-  })));
+  const rows = await prioritized('verifications', 'pending', ['verified', 'rejected'], req);
+  const users = await getMany('users', rows.map(row => row.user_id));
+  res.json(rows.map(row => {
+    const user = users.get(String(row.user_id));
+    return { id: row.id, status: row.status, note: row.note, created_at: row.created_at, user_id: row.user_id, name: user?.name || 'Deleted member', username: user?.username || '' };
+  }));
 });
 admin.patch('/verifications/:id', async (req, res) => {
   const target = id(req.params.id);
@@ -29,6 +37,7 @@ admin.patch('/verifications/:id', async (req, res) => {
     requireThat(request.status === 'pending', 409, 'This verification was already reviewed.');
     requireThat(request.user_id !== req.viewer.id, 403, 'Another administrator must review this account.');
     const user = await get('users', request.user_id, context);
+    requireThat(user, 404, 'The requesting account no longer exists.');
     await put('verifications', target, { ...request, status, reviewer_id: req.viewer.id, note }, context);
     await put('users', user.id, { ...user, verification: status }, context);
     await notify(user.id, status === 'verified' ? 'Demo verification approved.' : 'Demo verification rejected.', '/verification', context);
@@ -37,8 +46,8 @@ admin.patch('/verifications/:id', async (req, res) => {
   res.status(204).end();
 });
 admin.get('/users', async (req, res) => {
-  const rows = await list('users', { order: [['id', 'desc']], limit: 100 });
-  const fields = ['id', 'name', 'username', 'status', 'role', 'verification', 'created_at'];
+  const rows = await list('users', adminPage(req));
+  const fields = ['id', 'name', 'username', 'email', 'status', 'role', 'is_owner', 'is_demo', 'verification', 'created_at'];
   res.json(rows.map(row => Object.fromEntries(fields.map(field => [field, row[field]]))));
 });
 admin.patch('/users/:id/status', async (req, res) => {
@@ -58,7 +67,7 @@ admin.patch('/users/:id/status', async (req, res) => {
   });
   res.status(204).end();
 });
-admin.get('/reports', async (req, res) => res.json(await prioritized('reports', 'open', ['resolved', 'dismissed'])));
+admin.get('/reports', async (req, res) => res.json(await prioritized('reports', 'open', ['resolved', 'dismissed'], req)));
 admin.patch('/reports/:id', async (req, res) => {
   const target = id(req.params.id);
   const status = choice(req.body.status, ['resolved', 'dismissed'], 'report decision');
@@ -84,13 +93,26 @@ admin.patch('/reports/:id', async (req, res) => {
   res.status(204).end();
 });
 admin.get('/audit', async (req, res) => {
-  const fields = ['id', 'action', 'target_id', 'note', 'created_at'];
-  const rows = await list('moderationLogs', { order: [['id', 'desc']], limit: 100 });
-  res.json(rows.map(row => Object.fromEntries(fields.map(field => [field, row[field]]))));
+  const fields = ['id', 'admin_id', 'action', 'target_id', 'note', 'created_at'];
+  const rows = await list('moderationLogs', adminPage(req));
+  const users = await getMany('users', rows.map(row => row.admin_id));
+  res.json(rows.map(row => ({ ...Object.fromEntries(fields.map(field => [field, row[field]])), administrator: users.get(String(row.admin_id))?.name || 'Former administrator' })));
 });
 admin.get('/stats', async (req, res) => {
-  const [members, activities, reports, pending] = await Promise.all([count('users'), count('activities'), count('reports', [['status', '==', 'open']]), count('verifications', [['status', '==', 'pending']])]);
-  res.json({ members, activities, reports, pending });
+  const [members, activities, reports, pending, reviews, administrators, suspended, demoProfiles] = await Promise.all([count('users'), count('activities'), count('reports', [['status', '==', 'open']]), count('verifications', [['status', '==', 'pending']]), count('reviews'), count('users', [['role', '==', 'admin']]), count('users', [['status', '==', 'suspended']]), count('users', [['is_demo', '==', true]])]);
+  res.json({ members, activities, reports, pending, reviews, administrators, suspended, demoProfiles });
+});
+
+admin.get('/administrators', async (req, res) => res.json(await administrators(req)));
+admin.patch('/administrators/:id', async (req, res) => {
+  await requireOwner(req);
+  await throttle(req, 'administrator-access:' + req.viewer.id, 8);
+  const role = choice(req.body.role, ['admin', 'member'], 'account role');
+  const note = str(req.body.note, 500, 'access-change reason', 3);
+  const password = req.body.currentPassword;
+  requireThat(typeof password === 'string' && password.length >= 1 && password.length <= 128, 400, 'Enter your current password.');
+  await changeAdministrator(req, id(req.params.id), role, password, note);
+  res.status(204).end();
 });
 function categoryValues(input) {
   const result = { name: str(input.name, 75, 'name', 2) };
