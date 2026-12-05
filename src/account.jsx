@@ -1,6 +1,6 @@
 import { BadgeCheck, Bell, Bookmark, CalendarDays, LockKeyhole, ShieldCheck } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api, useAction, useResource } from './api.js';
 import { date } from './data.js';
 import { useSession } from './session.jsx';
@@ -32,7 +32,7 @@ export function AuthPage({ register = false }) {
         {register && <><Field label="Full name"><input name="name" required minLength="2" maxLength="100" autoComplete="name"/></Field>
           <Field label="Username"><input name="username" required minLength="3" maxLength="30" pattern="[a-zA-Z0-9_]+" autoComplete="username"/></Field>
           <Field label="Date of birth (18+)"><input name="birth" type="date" required autoComplete="bday"/></Field></>}
-        <Field label="Email"><input name="email" type="email" required maxLength="254" autoComplete={register ? 'email' : 'username'}/></Field>
+        <Field label={register ? 'Email' : 'Email or username'}><input name="email" type={register ? 'email' : 'text'} required maxLength="254" autoComplete={register ? 'email' : 'username'}/></Field>
         <Field label="Password"><input name="password" type="password" required minLength={register ? 12 : undefined} maxLength="128" autoComplete={register ? 'new-password' : 'current-password'}/></Field>
         {register && <><Field label="Confirm password"><input name="confirm" type="password" required minLength="12" maxLength="128" autoComplete="new-password"/></Field>
           <div className="consent"><label className="check"><input type="checkbox" name="consent" required/> I agree to the community guidelines and privacy terms.</label>
@@ -46,20 +46,33 @@ export function AuthPage({ register = false }) {
 }
 
 export function Verification() {
-  const result = useResource('/verification/status');
+  const result = useResource('/verification/status', 15000);
   const session = useSession();
+  const [params] = useSearchParams();
+  const next = params.get('next') || '';
+  const returnTo = /^\/activities\/(?:new|\d+)(?:\/(?:edit|manage))?$/.test(next) ? next : '/explore';
   const action = useAction(() => { result.reload(); session.reload(); });
   const state = result.data?.status;
+  const reloadSession = session.reload;
+  const sessionVerification = session.user?.verification;
+  useEffect(() => {
+    if (state && sessionVerification && sessionVerification !== state) reloadSession();
+  }, [state, sessionVerification, reloadSession]);
   return <main id="main" className="wrap page form-page stack">
-    <div className="page-title"><p className="eyebrow"><span/> Community access</p><h1>Community review</h1><p>Request a manual review to unlock hosting and joining.</p></div>
+    <div className="page-title"><p className="eyebrow"><span/> Community access</p><h1>Get ready to join.</h1><p>Request community access, then introduce yourself to a host.</p></div>
+    <ol className="review-steps" aria-label="How community review works"><li><strong>1. Request access</strong><span>Confirm the guidelines and tell us what you enjoy.</span></li><li><strong>2. Administrator review</strong><span>Check this page or Notifications for the decision.</span></li><li><strong>3. Find your plan</strong><span>Request a place. The activity host confirms who joins.</span></li></ol>
     <Status {...result}/><Status {...action}/>
     {result.data && <section className="panel stack">
       <ShieldCheck size={36}/><h2>{({ unverified: 'Ready to start?', pending: 'Pending review', verified: 'Community access approved', rejected: 'Request rejected' })[state]}</h2>
       <p>A moderator reviews your request before you can host or join plans. Do not share government IDs, selfies, or personal documents. Community approval does not establish identity or guarantee safety.</p>
+      {result.data.created_at && <p className="muted">Submitted {date(result.data.created_at)}{result.data.reviewed_at && <> · Reviewed {date(result.data.reviewed_at)}</>}</p>}
       {result.data.note && <p className="notice">Moderator note: {result.data.note}</p>}
-      {['unverified', 'rejected'].includes(state) && <form className="stack" onSubmit={event => { event.preventDefault(); action.run(() => api('/verification', 'POST', { confirm: true }), 'Verification request submitted.'); }}>
+      {state === 'pending' && <p role="status">Your request is with the administrator. This page checks for updates automatically, including when you return from another app.</p>}
+      {['unverified', 'rejected'].includes(state) && <form className="stack" onSubmit={event => { event.preventDefault(); const introduction = new FormData(event.currentTarget).get('introduction'); action.run(() => api('/verification', 'POST', { confirm: true, introduction }), 'Your access request has been submitted.'); }}>
+        <Field label="What kinds of plans interest you? (optional)"><textarea name="introduction" rows="3" maxLength="500" placeholder="For example, beginner badminton or a weekend study group."/></Field>
         <label className="check"><input type="checkbox" required/> I agree to the community guidelines and understand this is an access review.</label><div><button className="button" disabled={action.pending}>Submit review request</button></div></form>}
-      {state === 'verified' && <div className="actions"><ButtonLink to="/activities/new">Create an activity</ButtonLink><ButtonLink variant="secondary" to="/explore">Explore activities</ButtonLink></div>}
+      {state === 'pending' && <div className="actions"><button className="button secondary" onClick={() => action.run(async () => { result.reload(); session.reload(); }, 'Status refreshed.')} disabled={action.pending}>Check review status</button><Link to="/notifications">Open notifications</Link></div>}
+      {state === 'verified' && (session.user?.verification === 'verified' ? <div className="actions"><ButtonLink to={returnTo}>{returnTo === '/explore' ? 'Explore activities' : 'Continue to your activity'}</ButtonLink><ButtonLink variant="secondary" to="/activities/new">Create an activity</ButtonLink></div> : <p role="status">Updating your account access…</p>)}
     </section>}
   </main>;
 }

@@ -15,6 +15,6 @@ export function Require({ level, children }) {
   if (session.loading || session.error) return <main className="wrap section"><Status {...session}/></main>;
   if (!session.user) return <Navigate to="/login" replace state={{ next: location.pathname }}/>;
   if (level === 'admin' && session.user.role !== 'admin') return <main className="wrap section"><h1>Administrator access required</h1></main>;
-  if (level === 'verified' && session.user.verification !== 'verified') return <Navigate to="/verification" replace/>;
+  if (level === 'verified' && session.user.verification !== 'verified') return <Navigate to={'/verification?next=' + encodeURIComponent(location.pathname)} replace/>;
   return children;
 }

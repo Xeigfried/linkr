@@ -39,13 +39,13 @@ auth.post('/register', async (req, res) => {
 
 auth.post('/login', async (req, res) => {
   await throttle(req, 'login');
-  const email = str(req.body.email, 254, 'email', 3).toLowerCase();
+  const identifier = str(req.body.email ?? req.body.identifier, 254, 'email or username', 3).toLowerCase();
   const password = typeof req.body.password === 'string' && req.body.password.length <= 128 ? req.body.password : '';
-  const identity = await get('identities', digest('email:' + email));
+  const identity = await get('identities', digest((identifier.includes('@') ? 'email:' : 'username:') + identifier));
   const user = identity ? await get('users', identity.user_id) : null;
   const credential = user ? await get('credentials', user.id) : null;
   const valid = await matchesPassword(password, credential?.password_hash);
-  requireThat(valid && user?.status === 'active' && !user.login_disabled, 401, 'Email or password is incorrect, or account access is restricted.');
+  requireThat(valid && user?.status === 'active' && !user.login_disabled, 401, 'Email, username or password is incorrect, or account access is restricted.');
   await setSession(req, res, user.id, credential.password_hash);
   res.json({ id: user.id });
 });

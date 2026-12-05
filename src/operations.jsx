@@ -110,6 +110,7 @@ export function Admin() {
     {tab === 'verifications' && records.data?.map(row => <article className="panel stack compact" key={row.id}>
       <div className="list-row"><Link to={'/profiles/' + row.user_id}>{row.name} (@{row.username})</Link><span className="status-label">{row.status}</span></div>
       <p>Community review request · {date(row.created_at)}</p>{row.note && <p>{row.note}</p>}
+      {row.introduction && <p className="preserve"><strong>Member introduction:</strong> {row.introduction}</p>}
       {row.status === 'pending' && <form className="stack compact" onSubmit={event => handle(event, '/admin/verifications/' + row.id)}>
         <Field label="Reviewer note"><input name="note" maxLength="500"/></Field><div className="actions">
           <button className="button" value="verified" disabled={action.pending}>Approve</button><button className="button danger" value="rejected" disabled={action.pending}>Reject</button></div>

@@ -46,7 +46,7 @@ export function Activity() {
         {!own && upcoming && ['pending', 'accepted', 'waitlisted'].includes(item.request?.status) && <button className="button secondary" disabled={action.pending} onClick={() => action.run(() => api('/join-requests/' + item.request.id, 'PATCH', { status: 'cancelled' }), 'Request withdrawn.')}>Withdraw request</button>}
         {!own && upcoming && item.slots > 0 && (!item.request || item.request.status === 'cancelled') && (
           !user ? <ButtonLink to="/login" state={{ next: '/activities/' + id }}>Log in to request</ButtonLink> :
-          user.verification !== 'verified' ? <div className="stack compact"><p>Complete community review to request a place in this group.</p><ButtonLink to="/verification">Complete community review</ButtonLink></div> :
+          user.verification !== 'verified' ? <div className="stack compact"><p>{user.verification === 'pending' ? 'Your community access request is being reviewed.' : 'Get community access before requesting a place in this group.'}</p><ButtonLink to={'/verification?next=' + encodeURIComponent('/activities/' + id)}>{user.verification === 'pending' ? 'Check review status' : 'Get access to join'}</ButtonLink></div> :
           <form className="stack compact" onSubmit={event => { event.preventDefault(); const introduction = new FormData(event.currentTarget).get('introduction'); action.run(() => api('/activities/' + id + '/join', 'POST', { introduction }), 'Request sent to the host.'); }}>
             <Field label="Introduce yourself (optional)"><textarea name="introduction" maxLength="500" rows="3"/></Field>
             <button className="button" disabled={action.pending}>Request to join</button>

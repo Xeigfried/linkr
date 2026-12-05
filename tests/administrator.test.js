@@ -40,6 +40,8 @@ test('owner administration enforces role boundaries, reauthentication and notifi
     await t.test('registration cannot inject privileges; owner bootstrap is singular and revokes sessions', async () => {
       assert.equal((await call('/auth/me', 200, owner)).role, 'member');
       assert.equal((await call('/auth/me', 200, owner)).is_owner, undefined);
+      const usernameLogin = await request('/auth/login', 200, null, 'POST', { email: owner.email.split('@')[0].toUpperCase(), password });
+      assert.ok(usernameLogin.cookie);
       assert.equal((await assignPrimaryAdministrator(owner.email)).changed, true);
       assert.equal((await assignPrimaryAdministrator(owner.email)).changed, false);
       await assert.rejects(assignPrimaryAdministrator(delegate.email), { status: 409 });
@@ -81,11 +83,18 @@ test('owner administration enforces role boundaries, reauthentication and notifi
       assert.ok((await call('/notifications', 200, delegate)).some(row => row.body.includes('Administrator access removed')));
     });
     await t.test('verification decisions notify recipients and reject self-service status changes', async () => {
-      await call('/verification', 201, member, 'POST', { confirm: true });
+      await call('/activities/1/join', 403, member, 'POST', {});
+      await call('/verification', 400, member, 'POST', { confirm: false });
+      await call('/verification', 400, member, 'POST', { confirm: true, introduction: 'x'.repeat(501) });
+      await call('/verification', 201, member, 'POST', { confirm: true, introduction: 'I would like to join a beginner badminton group.' });
+      await call('/verification', 409, member, 'POST', { confirm: true });
       const pending = (await call('/admin/verifications?limit=25&status=pending', 200, owner)).find(row => row.user_id === member.id);
+      assert.equal(pending.introduction, 'I would like to join a beginner badminton group.');
       await call('/admin/verifications/' + pending.id, 403, member, 'PATCH', { status: 'verified' });
       await call('/admin/verifications/' + pending.id, 204, owner, 'PATCH', { status: 'verified', note: 'Demo only; no identity documents.' });
       assert.equal((await call('/verification/status', 200, member)).status, 'verified');
+      assert.ok(Date.parse((await call('/verification/status', 200, member)).reviewed_at));
+      assert.equal((await call('/auth/me', 200, member)).role, 'member');
       assert.ok((await call('/notifications', 200, member)).some(row => JSON.stringify(row).includes('Your community access request was approved')));
       await call('/admin/verifications/' + pending.id, 409, owner, 'PATCH', { status: 'rejected' });
       await call('/verification', 201, delegate, 'POST', { confirm: true });

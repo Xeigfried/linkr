@@ -24,7 +24,7 @@ admin.get('/verifications', async (req, res) => {
   const users = await getMany('users', rows.map(row => row.user_id));
   res.json(rows.map(row => {
     const user = users.get(String(row.user_id));
-    return { id: row.id, status: row.status, note: row.note, created_at: row.created_at, user_id: row.user_id, name: user?.name || 'Deleted member', username: user?.username || '' };
+    return { id: row.id, status: row.status, introduction: row.introduction || '', note: row.note, created_at: row.created_at, reviewed_at: row.reviewed_at || null, user_id: row.user_id, name: user?.name || 'Deleted member', username: user?.username || '' };
   }));
 });
 admin.patch('/verifications/:id', async (req, res) => {
@@ -38,7 +38,7 @@ admin.patch('/verifications/:id', async (req, res) => {
     requireThat(request.user_id !== req.viewer.id, 403, 'Another administrator must review this account.');
     const user = await get('users', request.user_id, context);
     requireThat(user, 404, 'The requesting account no longer exists.');
-    await put('verifications', target, { ...request, status, reviewer_id: req.viewer.id, note }, context);
+    await put('verifications', target, { ...request, status, reviewer_id: req.viewer.id, note, reviewed_at: new Date() }, context);
     await put('users', user.id, { ...user, verification: status }, context);
     await notify(user.id, status === 'verified' ? 'Your community access request was approved.' : 'Your community access request was declined.', '/verification', context);
     await audit(req.viewer.id, 'verification.' + status, target, note, context);

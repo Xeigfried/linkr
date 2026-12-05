@@ -128,15 +128,16 @@ community.delete('/users/:id/block', async (req, res) => {
 community.get('/verification/status', async (req, res) => {
   const rows = await list('verifications', { where: [['user_id', '==', viewer(req)]], order: [['id', 'desc']], limit: 1 });
   const row = rows[0];
-  res.json({ ...(row ? { note: row.note, created_at: row.created_at } : {}), status: req.viewer.verification });
+  res.json({ ...(row ? { note: row.note, created_at: row.created_at, reviewed_at: row.reviewed_at || null } : {}), status: req.viewer.verification });
 });
 community.post('/verification', async (req, res) => {
   const userId = viewer(req);
   requireThat(req.body.confirm === true, 400, 'Confirm that you are requesting community access review.');
+  const introduction = str(req.body.introduction, 500, 'introduction');
   const result = await atomic(async context => {
     const user = await get('users', userId, context);
     requireThat(['unverified', 'rejected'].includes(user.verification), 409, 'A current verification already exists.');
-    const request = await insert('verifications', { user_id: userId, status: 'pending', note: '', reviewer_id: null }, context);
+    const request = await insert('verifications', { user_id: userId, status: 'pending', introduction, note: '', reviewer_id: null }, context);
     await put('users', userId, { ...user, verification: 'pending' }, context);
     return request;
   });
