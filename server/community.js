@@ -42,15 +42,7 @@ community.get('/users/:id', async (req, res) => {
   const allReviews = await list('reviews', { where: [['subject_id', '==', userId]] });
   const distribution = Object.fromEntries([5, 4, 3, 2, 1].map(score => [score, allReviews.filter(review => review.overall === score).length]));
   const fields = ['bio', 'location', 'interests', 'cover', 'created_at', 'preferences', 'gaming'];
-  // Sample layouts are owner-only and never contribute to reputation or reviews.
-  const preview = req.viewer?.id === userId ? await get('profilePreviews', userId) : null;
-  const previewAuthors = await getMany('users', (preview?.reviews || []).map(row => row.author_id));
-  const review_preview = (preview?.reviews || []).flatMap(row => {
-    const author = previewAuthors.get(String(row.author_id));
-    return author?.is_demo && author.status === 'active' ? [{ author_id: author.id, author: author.name, avatar: author.avatar, body: row.body, overall: row.overall }] : [];
-  });
   res.json({ ...basic, ...Object.fromEntries(fields.map(field => [field, user[field]])), rating: rating(user), review_count: allReviews.length, rating_distribution: distribution,
-    ...(review_preview.length ? { review_preview } : {}),
     hosted: plans.filter(plan => plan.hosted).slice(0, 12), joined: plans.filter(plan => !plan.hosted).slice(0, 12), history: plans.filter(plan => plan.status === 'completed').slice(0, 12) });
 });
 community.patch('/users/me', async (req, res) => {

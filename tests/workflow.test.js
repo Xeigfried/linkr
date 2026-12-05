@@ -104,23 +104,6 @@ test('LINKR workflows persist in Firestore and enforce account and activity boun
       assert.equal(Object.hasOwn(publicHost, 'bio'), false);
       await send('/users/' + host.id, 404, 'PATCH', { name: 'Unrelated member' }, guest);
     });
-    await t.test('sample review previews are owner-only and cannot inflate real reputation', async () => {
-      const sampleAuthor = await getRecord('users', stranger.id);
-      await put('users', stranger.id, { ...sampleAuthor, is_demo: true });
-      await put('profilePreviews', host.id, { reviews: [{ author_id: stranger.id, overall: 5, body: 'Sample preview only.' }] });
-      const own = await get('/users/' + host.id, 200, host);
-      assert.equal(own.review_preview.length, 1);
-      assert.equal(own.review_count, 0);
-      assert.equal(own.rating, null);
-      assert.equal((await get('/users/' + host.id, 200)).review_preview, undefined);
-      assert.equal((await get('/users/' + host.id, 200, guest)).review_preview, undefined);
-      await send('/users/me', 204, 'PATCH', { is_public: true, review_preview: [{ overall: 5 }], rating_count: 4 }, host);
-      assert.equal((await get('/users/' + host.id, 200)).review_preview, undefined);
-      assert.equal((await get('/users/' + host.id, 200, guest)).review_preview, undefined);
-      assert.equal((await get('/users/' + host.id, 200, host)).review_count, 0);
-      await put('users', stranger.id, sampleAuthor);
-      assert.deepEqual((await get('/users/' + host.id, 200, host)).review_preview, undefined);
-    });
     await t.test('activity validation, discovery, filters, editing, saving and cancellation', async () => {
       await send('/activities', 400, 'POST', { ...fixture('invalid'), capacity: 0 }, host);
       activity = await send('/activities', 201, 'POST', fixture('basketball'), host);

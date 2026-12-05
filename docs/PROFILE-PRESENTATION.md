@@ -4,8 +4,8 @@ The owner-supplied portrait and banner are served from the same origin under `/m
 
 Ten open sample activities were redistributed from the three original sample hosts to other active, verified sample profiles. Each original host now has one open activity. Transfers preserved participant lists and private meeting data, replaced host membership records, and updated the new hosts' interests. Completed activity histories, existing reviews and actual members' plans were preserved. A private rollback snapshot was taken before the database changes.
 
-Four five-star examples are stored separately in `profilePreviews`, not in `reviews`. The backend returns them only to the profile owner and only when their author is an active sample profile. The interface identifies them as a private sample preview. They do not alter rating totals, review counts, activity history or public endorsements. Ordinary profile updates cannot create or edit this backend-only preview.
+The owner-only sample review preview has been removed at the owner’s request. Profiles display only submitted activity reviews, and rating totals are unchanged. The primary administrator label remains.
 
 The database audit passed after the update: 67 accounts, 78 activities, 84 review records and 176 participation relationships. All 55 supported activity types remain represented. Created community profiles and stock portrait provenance remain disclosed on the About page.
 
-ESLint and the production build passed. The isolated administrator and community suites passed 14 tests with zero failures, including a new check that previews remain inaccessible to other viewers even when a profile is public, cannot be injected through profile editing, and leave real reputation unchanged.
+The earlier preview privacy tests passed before the preview feature was removed. Current verification workflow evidence is recorded in VERIFICATION.md.
