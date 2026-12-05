@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { atomic, firestore, get, put } from '../server/firestore.js';
 import { digest, hashPassword } from '../server/security.js';
 import { searchGrams } from '../server/activities.js';
-import { activityIdeas, profiles, reviewLines } from './community-content.js';
+import { activityIdeas, activityPreferences, profiles, reviewLines } from './community-content.js';
 
 const version = 'community-2026-v2';
 const hour = 3600000, day = 24 * hour;
@@ -124,8 +124,9 @@ for (let group = 0; group < 8; group++) {
 let verificationIndex = 0;
 for (const [index, profile] of profiles.entries()) {
   const userId = ids.users[index], email = profile.username + '@example.invalid', total = totals.get(userId);
+  const preferences = activityPreferences(profile, planned.filter(plan => plan.host === index).map(plan => plan.idea[1]), planned.filter(plan => plan.members.includes(index)).map(plan => plan.idea[1]));
   add('users', userId, { id: userId, name: profile.name, username: profile.username, email, birth: '1998-01-01',
-    bio: profile.bio, location: profile.location, interests: profile.interests, preferences: profile.preferences, gaming: profile.gaming,
+    bio: profile.bio, location: profile.location, ...preferences, gaming: profile.gaming,
     avatar: '/media/member-' + (index + 1) + '.svg', cover: '/media/' + ({ 1: 'hoops', 2: 'gaming', 3: 'coffee', 4: 'hike', 5: 'study', 6: 'books' }[profile.category]) + '.jpg',
     role: 'member', status: 'active', verification: profile.newMember ? 'unverified' : 'verified', is_public: 0, session_version: 0, is_demo: true, login_disabled: true,
     rating_sum: total.sum, rating_count: total.count, created_at: new Date(anchor.getTime() - (profile.newMember ? 2 : 45 + index * 5) * day) });

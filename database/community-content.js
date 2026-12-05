@@ -136,3 +136,9 @@ export const reviewLines = [
   'The group stayed welcoming even when the plan needed a small adjustment.', 'May next time pa, hopefully. Enjoyed meeting this group.',
   'Considerate with shared space and careful about taking photos.', 'A good listener who helped the conversation feel natural.'
 ];
+
+export function activityPreferences(profile, hosted, joined) {
+  const interests = [...new Set([...profile.interests.split(',').map(value => value.trim()), ...hosted])];
+  const types = [...new Set([...hosted, ...joined])];
+  return { interests: interests.join(', ').slice(0, 350), preferences: types.length ? (profile.preferences + ' Also up for: ' + types.slice(0, 8).join(', ') + '.').slice(0, 350) : profile.preferences };
+}

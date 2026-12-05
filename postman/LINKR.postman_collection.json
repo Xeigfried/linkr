@@ -1377,7 +1377,7 @@
               "script": {
                 "exec": [
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
-                  "pm.test('Incremental message delivery', () => pm.expect(pm.response.json().some(m => String(m.id) === pm.environment.get('workflowReplyId'))).to.be.true);",
+                  "pm.test('Incremental message delivery', () => pm.expect(pm.response.json().some(m => Number(m.id) === Number(pm.environment.get('workflowReplyId')))).to.be.true);",
                   "pm.test('Older messages are excluded', () => pm.expect(pm.response.json().every(m => m.id > Number(pm.environment.get('workflowMessageId')))).to.be.true);"
                 ],
                 "type": "text/javascript"
@@ -1595,7 +1595,7 @@
               "script": {
                 "exec": [
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
-                  "pm.test('Other member history is separate', () => pm.expect(pm.response.json().some(r => String(r.id) === pm.environment.get('supportRequestId'))).to.be.false);"
+                  "pm.test('Other member history is separate', () => pm.expect(pm.response.json().some(r => Number(r.id) === Number(pm.environment.get('supportRequestId')))).to.be.false);"
                 ],
                 "type": "text/javascript"
               }
@@ -1826,7 +1826,7 @@
               "script": {
                 "exec": [
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
-                  "pm.test('Notification marked read', () => pm.expect(pm.response.json().find(n => String(n.id) === pm.environment.get('supportNotificationId')).is_read).to.eql(1));"
+                  "pm.test('Notification marked read', () => pm.expect(pm.response.json().find(n => Number(n.id) === Number(pm.environment.get('supportNotificationId'))).is_read).to.eql(1));"
                 ],
                 "type": "text/javascript"
               }
