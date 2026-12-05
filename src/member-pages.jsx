@@ -11,7 +11,8 @@ export function Community() {
   const people = useResource('/community?limit=12' + (cursor ? '&after=' + cursor : ''));
   const items = [...previous, ...(people.data?.items || [])];
   return <main id="main" className="wrap page stack">
-    <div className="section-title"><div className="page-title"><p className="eyebrow"><span/> Shared interests, different stories</p><h1>Meet the community.</h1><p>Start with something you have in common.</p></div><ButtonLink to="/explore" variant="secondary">Find an activity</ButtonLink></div>    <Status {...people}/>
+    <div className="section-title"><div className="page-title"><p className="eyebrow"><span/> Shared interests, different stories</p><h1>Meet the community.</h1><p>Start with something you have in common.</p></div><ButtonLink to="/explore" variant="secondary">Find an activity</ButtonLink></div>
+    <Status {...people}/>
     <div className="member-grid">{items.map(person => <article className="panel member-card" key={person.id}>
       <Link className="member-identity" to={'/profiles/' + person.id}><Avatar item={person} size="large"/><h2>{person.name}</h2><span>@{person.username}</span></Link>
       <div className="actions"><Verified value={person.verification}/></div>

@@ -21,7 +21,8 @@ export function Activity() {
     <Link className="text-button" to="/explore">‹ Explore activities</Link>
     <div className="detail-cover"><Photo src={coverFor(item)}/><span>{item.category}</span></div>
     <div className="page-title activity-heading"><p className="eyebrow"><span/> {item.subcategory || item.category}</p><h1>{item.title}</h1>
-      <div className="detail-meta"><span><Calendar size={18}/>{date(item.starts_at)} PHT</span><span><MapPin size={18}/>{item.location}</span></div></div>    <div className="detail-grid">
+      <div className="detail-meta"><span><Calendar size={18}/>{date(item.starts_at)} PHT</span><span><MapPin size={18}/>{item.location}</span></div></div>
+    <div className="detail-grid">
       <div className="stack">
         <section><h2>About this activity</h2><p className="preserve">{item.description}</p></section>
         {item.requirements && <section><h2>What to bring</h2><p className="preserve">{item.requirements}</p></section>}

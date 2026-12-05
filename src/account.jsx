@@ -77,7 +77,8 @@ export function Profile() {
     <Status {...profile}/><Status {...action}/>
     {item && <>
       <div className="profile-cover">{item.cover && <img src={item.cover} alt=""/>}</div>
-      <div className="profile-name"><Avatar item={item} size="large"/><div className="page-title"><div className="actions"><Verified value={item.verification}/></div><h1>{item.name}</h1><p>@{item.username} {item.location && '· ' + item.location}</p></div></div>      {user?.id === item.id ? <div><ButtonLink to="/settings" variant="secondary">Edit profile</ButtonLink></div> :
+      <div className="profile-name"><Avatar item={item} size="large"/><div className="page-title"><div className="actions"><Verified value={item.verification}/></div><h1>{item.name}</h1><p>@{item.username} {item.location && '· ' + item.location}</p></div></div>
+      {user?.id === item.id ? <div><ButtonLink to="/settings" variant="secondary">Edit profile</ButtonLink></div> :
         user && <div className="actions">{blocks.data && <button className="button secondary" disabled={action.pending}
           onClick={() => action.run(() => api('/users/' + id + '/block', blocks.data.some(row => row.id === item.id) ? 'DELETE' : 'POST'), 'Block settings updated.')}>
           {blocks.data.some(row => row.id === item.id) ? 'Unblock member' : 'Block member'}</button>}<Report kind="user" target={item.id} action={action}/></div>}
