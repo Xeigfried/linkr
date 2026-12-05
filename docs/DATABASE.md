@@ -27,3 +27,7 @@ Firestore transactions read documents before committing their writes. The reposi
 Discovery queries use indexed activity status, category, date/order fields, and public search grams. Full substring and additional filters are applied to ordered candidate pages, preserving the existing API behavior. Query batches are bounded, and results use the existing nine-card pagination. Categories use a short cache. Message retrieval loads up to 50 visible messages and supports older-message cursors. Notification lists are limited to 100.
 
 Timestamps are stored as Firestore timestamps and returned as ISO dates. The interface formats activity times in Philippine Standard Time. The category initializer preserves existing category IDs. `database/export.js` and `database/import.js` provide private document exports and repeatable imports with stable IDs. Exports include confidential account data and must stay outside GitHub.
+
+## Presentation release additions
+
+Users can include optional preferences and gaming text. Seeded examples carry is_demo/seed_key and login_disabled metadata. Activity cards derive participant previews from actual accepted IDs. Public profiles include real review counts, distributions and hosted/joined history. supportRequests stores private member messages, moderator replies and status. seedManifests reserves stable counter ranges and records staged/completed seed versions. Both collections remain inaccessible directly from clients. See SEED-DATA.md for idempotence and audit instructions.

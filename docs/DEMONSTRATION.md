@@ -14,3 +14,7 @@ Open the public HTTPS Vercel URL on desktop and a phone. Show the original LINKR
 10. Use Postman against the same REST API and inspect the corresponding Firestore documents privately.
 
 Explain that React calls the Node.js REST API on Vercel. The API verifies sessions and permissions before using the Firebase Admin SDK. Firestore stores the shared cloud data. The hosted services continue running when the local development server stops. Use the physical iPhone checklist to verify cellular access and cross-device changes.
+
+## Expanded community and support
+
+Show Community and open members with different interests and ratings. Explain that 51 disclosed profiles are fictional and that review counts come from stored eligible records. Demonstrate a new member with no fabricated history, the optional profile preferences, active filter chips, participant avatars, rating distribution and review editing. Open Support as a member, submit a private request, reply as a moderator and show the saved response. Tour all eight administrator panels. Demonstrate mobile quick navigation and reduced-motion support, while reporting physical Safari separately.

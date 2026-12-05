@@ -10,3 +10,5 @@ Images are served from `public/media`. Original photo files are sourced from Uns
 | coffee.jpg | [Coffee shop](https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb) |
 | gaming.jpg | [Gaming](https://images.unsplash.com/photo-1542751371-adc38448a05e) |
 | study.jpg | [Group study](https://images.unsplash.com/photo-1522202176988-66273c2fd55f) |
+
+Additional illustrative activity photographs and their source links are listed in PHOTO-SOURCES.md. Forty-eight original code-generated SVG avatars depict fictional characters. Images do not establish real memberships, booked venues or actual meetup attendance.

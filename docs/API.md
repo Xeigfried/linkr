@@ -46,3 +46,17 @@ Discovery accepts `q`, `category`, `location`, `date` (Manila calendar date), `b
 Activity creation takes `title`, `category_id`, `subcategory`, `description`, `mode`, `location`, `meeting`, an ISO 8601 `starts_at` with offset, and `capacity`. Other fields include `fee`, `skill`, `image`, `requirements`, `rules`, `instructions`, and category-specific `extra`. PATCH accepts changes to these fields or `{ "status": "completed" }` after the start time.
 
 Review payloads contain `activity_id`, `subject_id`, `body`, and a `scores` object with integers from 1 to 5 for communication, punctuality, respectfulness, reliability, and overall. Review updates only change `body` and `scores`. For older messages, pass `before=<first message ID>`.
+
+## Community completion endpoints
+
+| Method | Endpoint | Access / behavior |
+| --- | --- | --- |
+| GET | /community?limit=12&after=ID&fictional=true | Public profiles only; limit 1–24, optional cursor and fictional filter |
+| GET, POST | /support-requests | Signed-in author; private history and bounded request submission |
+| GET | /admin/support, /admin/activities, /admin/reviews | Administrator only |
+| PATCH | /admin/support/:id | Administrator private reply/status, notification and audit |
+| PATCH | /admin/activities/:id | Administrator cancellation with note |
+| PATCH | /admin/reviews/:id | Administrator removal with note and aggregate update |
+| PATCH | /notifications | Owner-only list of up to 100 notification IDs to mark read |
+
+Group-message GET accepts after=ID for incremental ascending delivery as well as before=ID for older history. The UI polls only for later messages and pauses while hidden. A host may decline an accepted upcoming participant to remove them and free capacity. Profile PATCH additionally accepts bounded preferences and gaming text, but never roles, verification, demo flags or login controls. Public profile responses include review_count, rating_distribution, hosted, joined and completed history.

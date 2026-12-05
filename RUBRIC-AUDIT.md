@@ -1,16 +1,16 @@
 # LINKR rubric audit
 
-Evidence-based estimate for December 4, 2026. The seven weights come from the supplied brief. A separate professor-issued rubric attachment was unavailable. The evaluator determines the official grade.
+Evidence-based estimate for December 5, 2026. The supplied brief gives these seven weights. A separate professor-issued scoring attachment was unavailable; the evaluator determines the official grade.
 
-| Criterion | Maximum | Evidence and remaining gap | Estimate |
+| Criterion | Max | Evidence and remaining limit | Estimate |
 | --- | --- | --- | --- |
-| Functionality and Completeness | 25 | Production host/participant/admin workflows passed, including approval, chat, reviews and moderation. Verification is fictional; email recovery, private direct messages and physical cross-device demonstration remain absent. | 22 |
-| User Interface and Visual Design | 15 | Original interface and branding retained; 33 production desktop/mobile captures compared with baseline. No independent usability study; offscreen lazy images can remain placeholders in full-page captures. | 14 |
-| Responsive Design and Accessibility | 10 | 32 production layout observations without horizontal overflow; mobile menu operated. Physical Safari and comprehensive screen-reader, contrast and keyboard audits remain pending. | 8 |
-| Code Quality and Organization | 15 | Separated routers, reusable React components, private persistence layer, clean lint and build. Large router modules and upstream build warnings remain. | 13 |
-| Data Handling / Backend / API | 15 | Hosted Firestore, 215 mapped-document parity checks, stable identifiers and credential preservation, transactional capacity race, production Postman 31 requests / 46 assertions. Free quotas constrain scale. | 14 |
-| Security and Error Handling | 10 | Deny-all direct database rules, private Admin SDK, scrypt, digest sessions, secure cookies, origin/role/ownership controls and negative tests passed. No independent penetration test or automated credential rotation. | 9 |
-| Documentation, Demonstration, and Delivery | 10 | Private GitHub, public Vercel, exported Postman collection, setup/data/API/demo/defense docs and actual testing record. Physical cellular demonstration remains pending. | 8 |
-| **Total** | **100** | | **88** |
+| Functionality and Completeness | 25 | Seven production workflow tests; newly registered member/host/admin operations, support, reviews, messaging, moderation, populated community and all 55 activity types. Email recovery and private direct messages remain unavailable. | 24 |
+| User Interface and Visual Design | 15 | Refined custom LINKR interface across public/internal pages, original avatars, relevant photography, profile histories/rating bars and polished empty states. No independent usability study. | 14 |
+| Responsive Design and Accessibility | 10 | 100 production layout checks at five widths, zero overflow, touch navigation, labeled forms, 16px inputs and reduced motion. Physical Safari and comprehensive assistive-technology testing remain pending. | 8 |
+| Code Quality and Organization | 15 | Reusable React components, separate member-tools router, transaction repository, versioned seeder/auditor, clean lint/build. Large modules and upstream build warnings remain. | 14 |
+| Data Handling / Backend / API | 15 | Hosted Firestore, integrity audit, actual relationships/ratings, repeat-safe seed, capacity race, pagination/batched reads and 98 production Postman requests with 124 passing assertions. | 15 |
+| Security and Error Handling | 10 | Deny-all client rules, private credentials, secure cookies, scrypt, ownership/role/origin guards, private support/chat checks and negative production tests. Independent penetration test and automated credential rotation remain absent. | 9 |
+| Documentation, Demonstration, and Delivery | 10 | Private GitHub history/feature branch, deployed Vercel release, updated API/data/security/seed/demo/defense docs and actual results. Physical cellular demonstration remains pending. | 9 |
+| **Total** | **100** | | **93** |
 
-See [verification](docs/TESTING.md), [deployment](docs/DEPLOYMENT.md) and [delivery](docs/DELIVERY.md).
+See docs/FINAL-RELEASE.md, docs/TESTING.md and docs/QA-RESULTS.json for the evidence and its limits.

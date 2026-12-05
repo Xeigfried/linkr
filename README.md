@@ -41,6 +41,10 @@ Public responses exclude private credentials, birth dates, email addresses, and 
 - [Rubric audit](RUBRIC-AUDIT.md)
 - [Photo credits](docs/PHOTOGRAPHY.md)
 
-## Prototype scope
+## Presentation release and scope
 
 The app supports activity group chats, in-app notifications, saved activities, attendance, reviews, reporting, blocking, and administrator moderation. Photos use bundled assets or approved HTTPS image URLs. Fees are informational. Email recovery, payments, profile following, and private direct messages remain outside the implemented workflow. Account deletion anonymizes the member while retaining community and moderation history. Reminders are checked when Notifications opens.
+
+The December 5 release includes a paginated community directory, private in-app support, expanded moderator tools, review editing and rating distributions, linked participant avatars, mobile quick navigation and incremental chat updates. Fictional members and their example activities/reviews are labeled. Actual registered users have independent persistent workflows.
+
+See [release report](docs/FINAL-RELEASE.md), [seed instructions](docs/SEED-DATA.md), [security](docs/SECURITY.md), and [actual verification](docs/TESTING.md).

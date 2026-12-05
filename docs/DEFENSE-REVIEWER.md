@@ -31,3 +31,11 @@ The Firebase project uses Spark. Queries use indexes, ordered batches, existing 
 ## What remains limited?
 
 The academic prototype uses fictional identity verification. It has group chats and in-app notifications. Email recovery, payments, profile following, and private direct messages remain unimplemented. Physical iPhone testing must be reported separately from simulated mobile checks.
+
+## How is fictional community content kept honest?
+
+Seed records are labeled and stored as real related Firestore documents. Original illustrated avatars avoid suggesting stock-photo subjects are genuine members. Completed histories make seeded reviews eligible, and aggregates match those records. Fresh registrations receive no invented ratings or private history. Fictional accounts cannot sign in, while real users register and use the same authorized workflows independently.
+
+## How are performance and support improved?
+
+Activity feeds batch profile lookups, directory/search results paginate, photos have WebP alternatives, and chat requests later messages instead of repeatedly retrieving full history. Hidden tabs pause polling. Member support is stored privately; moderators reply through protected routes, with notifications and audit entries. Free quotas and physical Safari testing remain explicit limits.
