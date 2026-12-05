@@ -60,3 +60,9 @@ Review payloads contain `activity_id`, `subject_id`, `body`, and a `scores` obje
 | PATCH | /notifications | Owner-only list of up to 100 notification IDs to mark read |
 
 Group-message GET accepts after=ID for incremental ascending delivery as well as before=ID for older history. The UI polls only for later messages and pauses while hidden. A host may decline an accepted upcoming participant to remove them and free capacity. Profile PATCH additionally accepts bounded preferences and gaming text, but never roles, verification, demo flags or login controls. Public profile responses include review_count, rating_distribution, hosted, joined and completed history.
+
+## Primary administrator access
+
+GET /admin/administrators is available only to the primary administrator. PATCH /admin/administrators/:id accepts role (admin or member), currentPassword and a bounded note. Successful changes revoke the target's sessions and create a notification and audit record. An ordinary administrator receives 403. Ownership cannot be transferred or granted through an HTTP endpoint.
+
+Administrator record lists support limit=1..100 and after=ID, ordered newest first. Verification and report queues additionally support status=pending/open or status=all as appropriate. The dashboard displays 25 records per page. GET /admin/stats returns total account, activity, open-report, pending-verification, review, administrator, suspended-account and demo-profile counts. GET /admin/audit includes the actor's ID and display name.

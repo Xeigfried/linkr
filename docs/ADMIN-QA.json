@@ -1,0 +1,32 @@
+{
+  "checkedAt": "2026-12-05T08:13:47.247Z",
+  "source": "27b7bda",
+  "localTests": {
+    "passed": 13,
+    "failed": 0
+  },
+  "productionWorkflow": {
+    "scenariosPassed": 6,
+    "scenariosFailed": 0,
+    "initialTeardown": "External source-transform script failed to replace CRLF teardown text and referenced an undefined local server. Source normalization was corrected; all owned disposable records were then removed by the guarded cleanup utility. No application assertion failed."
+  },
+  "postman": {
+    "runner": "Newman",
+    "requests": 106,
+    "assertions": 134,
+    "failures": 0
+  },
+  "browser": {
+    "ownerPreviewLayouts": 18,
+    "productionModeratorLayouts": 16,
+    "horizontalOverflow": 0,
+    "previewApprovalNotificationVerified": true,
+    "productionMemberPageDenied": true,
+    "productionPaginationVerified": true
+  },
+  "ownerAssignment": {
+    "status": "pending registered owner account",
+    "physicalIphoneSafari": "not performed"
+  },
+  "databaseIntegrity": "passed"
+}

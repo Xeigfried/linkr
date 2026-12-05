@@ -23,3 +23,7 @@ Browser interaction separately verified form publication and search, participant
 Mobile tests used Chromium viewport simulation at 375, 390 and 430px, plus 768px tablet and 1365px desktop. They do not establish physical iOS keyboard, native sharing, notch spacing, cellular access or Safari animation performance. The local server is unnecessary for Vercel/Firebase production operation; no physical laptop power-off test was performed.
 
 Newman executed the exported Postman collection. Its standalone test dependencies remain outside the application and have upstream advisories. Application dependencies have zero audit findings. This is academic QA rather than an independent penetration test. Earlier migration checks, including a 206-document private backup restoration, remain documented in FIREBASE-MIGRATION.md.
+
+## Owner administration audit, December 5
+
+See ADMINISTRATION.md and ADMIN-QA.json for the latest administrator-specific evidence. Isolated tests passed 13/13; production Newman passed 106 requests and 134 assertions. Six production API scenarios passed, with an external harness teardown error corrected and fixture cleanup verified separately. Owner browser testing used isolated preview data; production moderation used disposable accounts. Physical Safari and the real owner account activation remain pending the owner’s registration/device action.

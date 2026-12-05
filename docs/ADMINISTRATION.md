@@ -27,3 +27,11 @@ Firestore client rules deny direct access. The backend re-reads account roles fo
 ## Validation
 
 The dedicated administrator tests use only the disposable `test_` namespace. Run the test files serially because they share this namespace. They cover singular ownership, denied self-promotion, all administrator route boundaries, password confirmation, session revocation, protected ownership, notifications for both verification decisions, suspension/restoration, pagination and attributed logs. Production and browser results are recorded after actual execution; viewport simulation is not physical iPhone Safari testing.
+
+## December 5 production verification
+
+Lint and production build passed. The isolated owner and general workflow suites passed 13 tests with zero failures. Production Postman/Newman passed 106 requests and 134 assertions with zero failures. All six production API workflow scenarios passed. Their external test harness initially failed during teardown because it did not normalize Windows line endings; the transform was corrected and guarded cleanup removed the owned fixtures. The failure log was retained privately.
+
+Browser testing inspected all nine owner sections in preview at desktop and 390px widths (18 observations), including an actual demonstration request, administrator approval and the recipient notification. Eight moderator sections were inspected in production at both widths (16 observations), with member pagination and denial of ordinary-member access verified. No horizontal overflow was observed. Physical iPhone Safari was not tested. These browser checks used temporary test accounts that were subsequently removed.
+
+Primary owner assignment remains pending registration of the email supplied privately by the website owner. No primary account, default password or email-based signup privilege was created. The regular login and dashboard URLs above are deployed; primary access is activated only after the registered account is confirmed through the backend.
