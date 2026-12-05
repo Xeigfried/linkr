@@ -70,7 +70,8 @@ let requestIndex = 0;
 const planDates = [];
 function upcomingDate(idea, index) {
   const localDate = new Date(anchor.getTime() + 8 * hour).toISOString().slice(0, 10);
-  const date = new Date(localDate + 'T' + (idea[0] === 2 || idea[0] === 6 ? '20' : idea[1] === 'Running' ? '06' : '15') + ':00:00+08:00');
+  const clock = /late-night/i.test(idea[2]) ? '22' : /night|evening/i.test(idea[2]) ? '19' : /after-class/i.test(idea[2]) ? '18' : /golden-hour/i.test(idea[2]) ? '16' : idea[0] === 2 || idea[0] === 6 ? '20' : idea[1] === 'Running' ? '06' : idea[1] === 'Cycling' || idea[1] === 'Swimming' ? '07' : /morning/i.test(idea[2]) ? '09' : '15';
+  const date = new Date(localDate + 'T' + clock + ':00:00+08:00');
   date.setTime(date.getTime() + (2 + index % 25) * day);
   const weekday = /Friday/i.test(idea[2]) ? 5 : /Sunday/i.test(idea[2]) ? 0 : /Saturday|Weekend/i.test(idea[2]) ? 6 : null;
   if (weekday !== null) while (new Date(date.getTime() + 8 * hour).getUTCDay() !== weekday) date.setTime(date.getTime() + day);

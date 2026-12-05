@@ -58,7 +58,7 @@ export async function identify(req, res, next) {
     const session = await get('sessions', digest(token));
     if (session && session.expires_at > new Date()) {
       const user = await get('users', session.user_id);
-      if (user?.status === 'active' && (user.session_version || 0) === (session.version || 0)) {
+      if (user?.status === 'active' && !user.login_disabled && (user.session_version || 0) === (session.version || 0)) {
         req.viewer = Object.fromEntries(viewerFields.split(',').map(field => [field, user[field]]));
       }
     }
@@ -79,7 +79,7 @@ export async function setSession(req, res, userId, expectedPasswordHash) {
   await atomic(async context => {
     const user = await get('users', userId, context);
     const credential = await get('credentials', userId, context);
-    requireThat(user?.status === 'active', 401, 'Account access is restricted.');
+    requireThat(user?.status === 'active' && !user.login_disabled, 401, 'Account access is restricted.');
     requireThat(credential?.password_hash === expectedPasswordHash, 401, 'Account credentials changed. Log in again.');
     if (previous) await remove('sessions', digest(previous), context);
     await put('sessions', digest(token), { user_id: userId, version: user.session_version || 0, expires_at: new Date(Date.now() + sessionTime) }, context);
