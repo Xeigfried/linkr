@@ -6,7 +6,7 @@ const files = (staged ? git(['diff', '--cached', '--name-only', '--diff-filter=A
 const findings = [];
 for (const file of files) {
   const name = file.toLowerCase();
-  const forbidden = /(^|\/)\.env(?:\.|$)/.test(name) && !name.endsWith('/.env.example') && name !== '.env.example';
+  const forbidden = /(^|\/)\.env(?:\.|$)/.test(name);
   const privatePath = /(^|\/)(private|private-backups|backups)\//.test(name);
   const credentialFile = /(?:firebase-admin|firebase-adminsdk|service-account|service_account|serviceaccount|credentials).*\.json$/i.test(name) || /\.(pem|key|p12|pfx|bundle|postman_environment\.json|postman_globals\.json)$/.test(name);
   if (forbidden || privatePath || credentialFile) findings.push({ file, reason: 'private file must remain outside Git' });

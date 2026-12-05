@@ -3,7 +3,7 @@
 .env.*
 .git
 .github
-.githooks
+scripts/hooks
 .firebase
 .vercel
 **/private/**
@@ -23,3 +23,5 @@ backups/**
 **/*.log
 **/*.postman_environment.json
 **/*.postman_globals.json
+
+docs/development-config.example.txt
