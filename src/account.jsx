@@ -52,6 +52,17 @@ export function Verification() {
   const next = params.get('next') || '';
   const returnTo = /^\/activities\/(?:new|\d+)(?:\/(?:edit|manage))?$/.test(next) ? next : '/explore';
   const action = useAction(() => { result.reload(); session.reload(); });
+  const check = useAction();
+  const [checkedStatus, setCheckedStatus] = useState('');
+  async function checkStatus() {
+    setCheckedStatus('');
+    await check.run(async () => {
+      const latest = await api('/verification/status');
+      result.update(latest);
+      session.reload();
+      setCheckedStatus(({ pending: 'Checked just now. Your request is still waiting for administrator review.', verified: 'Your community access has been approved.', rejected: 'Your request was declined. Read the moderator note below.', unverified: 'No pending request found. Submit a request below.' })[latest.status] || 'Status updated.');
+    });
+  }
   const state = result.data?.status;
   const reloadSession = session.reload;
   const sessionVerification = session.user?.verification;
@@ -61,7 +72,7 @@ export function Verification() {
   return <main id="main" className="wrap page form-page stack">
     <div className="page-title"><p className="eyebrow"><span/> Community access</p><h1>Get ready to join.</h1><p>Request community access, then introduce yourself to a host.</p></div>
     <ol className="review-steps" aria-label="How community review works"><li><strong>1. Request access</strong><span>Confirm the guidelines and tell us what you enjoy.</span></li><li><strong>2. Administrator review</strong><span>Check this page or Notifications for the decision.</span></li><li><strong>3. Find your plan</strong><span>Request a place. The activity host confirms who joins.</span></li></ol>
-    <Status {...result}/><Status {...action}/>
+    <Status {...result}/><Status {...action}/><Status {...check}/>{checkedStatus && <p role="status" className="notice">{checkedStatus}</p>}
     {result.data && <section className="panel stack">
       <ShieldCheck size={36}/><h2>{({ unverified: 'Ready to start?', pending: 'Pending review', verified: 'Community access approved', rejected: 'Request rejected' })[state]}</h2>
       <p>A moderator reviews your request before you can host or join plans. Do not share government IDs, selfies, or personal documents. Community approval does not establish identity or guarantee safety.</p>
@@ -71,7 +82,7 @@ export function Verification() {
       {['unverified', 'rejected'].includes(state) && <form className="stack" onSubmit={event => { event.preventDefault(); const introduction = new FormData(event.currentTarget).get('introduction'); action.run(() => api('/verification', 'POST', { confirm: true, introduction }), 'Your access request has been submitted.'); }}>
         <Field label="What kinds of plans interest you? (optional)"><textarea name="introduction" rows="3" maxLength="500" placeholder="For example, beginner badminton or a weekend study group."/></Field>
         <label className="check"><input type="checkbox" required/> I agree to the community guidelines and understand this is an access review.</label><div><button className="button" disabled={action.pending}>Submit review request</button></div></form>}
-      {state === 'pending' && <div className="actions"><button className="button secondary" onClick={() => action.run(async () => { result.reload(); session.reload(); }, 'Status refreshed.')} disabled={action.pending}>Check review status</button><Link to="/notifications">Open notifications</Link></div>}
+      {state === 'pending' && <div className="actions"><button type="button" className="button secondary" onClick={checkStatus} disabled={check.pending || action.pending} aria-busy={check.pending}>{check.pending ? 'Checking…' : 'Check review status'}</button><Link to="/notifications">Open notifications</Link></div>}
       {state === 'verified' && (session.user?.verification === 'verified' ? <div className="actions"><ButtonLink to={returnTo}>{returnTo === '/explore' ? 'Explore activities' : 'Continue to your activity'}</ButtonLink><ButtonLink variant="secondary" to="/activities/new">Create an activity</ButtonLink></div> : <p role="status">Updating your account access…</p>)}
     </section>}
   </main>;

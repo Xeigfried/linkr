@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 export async function api(path, method = 'GET', body, signal) {
   const response = await fetch('/api' + path, {
-    method, signal, credentials: 'same-origin',
+    method, signal, credentials: 'same-origin', cache: 'no-store',
     headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body)
   });
@@ -17,6 +17,7 @@ export function useResource(path, polling = 0) {
   const [revision, setRevision] = useState(0);
   const [state, setState] = useState({ key: null, data: null, error: null });
   const reload = useCallback(() => setRevision(value => value + 1), []);
+  const update = useCallback(data => setState({ key: path, data, error: null }), [path]);
   useEffect(() => {
     if (!path) return undefined;
     const controller = new AbortController();
@@ -38,7 +39,7 @@ export function useResource(path, polling = 0) {
     document.addEventListener('visibilitychange', onVisible);
     return () => { controller.abort(); clearInterval(interval); document.removeEventListener('visibilitychange', onVisible); };
   }, [path, polling, revision]);
-  return { data: path === state.key ? state.data : null, error: path === state.key ? state.error : null, loading: Boolean(path && state.key !== path), reload };
+  return { data: path === state.key ? state.data : null, error: path === state.key ? state.error : null, loading: Boolean(path && state.key !== path), reload, update };
 }
 
 export function useAction(onSuccess) {
