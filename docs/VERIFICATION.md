@@ -9,3 +9,9 @@ Administrators review introductions in Administration → Verification, approve 
 Login accepts either a registered email or a username, case-insensitively. Registration still requires an adult birth date, unique identity and a password of at least 12 characters. Owner provisioning happens only through authorized private backend access; no password, owner email allowlist or bootstrap HTTP endpoint is included in the source.
 
 The primary administrator uses the regular login page and the protected /admin dashboard. Only that owner can manage additional administrators, with current-password confirmation and audit logs. Initial owner access was assigned through the existing private backend procedure. Account credentials remain outside GitHub and frontend bundles.
+
+## Production validation
+
+The isolated owner and community workflow suites passed 13 tests with zero failures. The live production check exercised 36 HTTP requests across preparation, approval and completion phases, including owner username sign-in, administrator-only access, duplicate submission rejection, join restrictions, approval/rejection notifications, host acceptance and private meeting access. The mobile-width browser updated from pending to approved without reloading or signing in again, then submitted a participation request. A separate administrator session exercised rejection through the production dashboard. All three temporary accounts and their activity/participation records were removed.
+
+The approved-state page was checked at 390px and 1365px without horizontal overflow. These were Chromium viewport tests, not physical iPhone Safari tests. ESLint and the production build passed; a scan of all 226 tracked files found no supplied administrator password. The primary owner account is active. No default password, credential or owner email was added to source or deployment environment variables.

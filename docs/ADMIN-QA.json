@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-12-05T08:13:47.247Z",
+  "checkedAt": "2026-12-05T10:39:56.503Z",
   "source": "27b7bda",
   "localTests": {
     "passed": 13,
@@ -25,8 +25,24 @@
     "productionPaginationVerified": true
   },
   "ownerAssignment": {
-    "status": "pending registered owner account",
+    "status": "active primary administrator",
+    "credentialsInSource": false,
     "physicalIphoneSafari": "not performed"
   },
-  "databaseIntegrity": "passed"
+  "databaseIntegrity": "passed",
+  "verificationFlow": {
+    "productionRequestsChecked": 36,
+    "failures": 0,
+    "usernameLoginVerified": true,
+    "approvalAndRejectionNotifications": true,
+    "browserApprovalUpdatedWithoutReload": true,
+    "joinAfterApproval": true,
+    "hostAcceptanceAndPrivateMeetingAccess": true,
+    "layouts": [
+      390,
+      1365
+    ],
+    "physicalDeviceTesting": false,
+    "temporaryQaAccountsRemoved": 3
+  }
 }
