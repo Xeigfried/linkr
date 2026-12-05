@@ -18,7 +18,7 @@ export function Home() {
   const categories = useResource('/categories');
   const featured = useResource('/activities?available=true&sort=recent');
   const stories = useResource('/community-stories');
-  const community = useResource('/community?limit=12&fictional=true');
+  const community = useResource('/community?limit=12');
   const navigate = useNavigate();
   return <main id="main">
     <section className="hero wrap">
@@ -48,12 +48,12 @@ export function Home() {
       {featured.data && !featured.data.items.length && <Empty title="No upcoming plans yet"><ButtonLink to="/activities/new">Host the first one</ButtonLink></Empty>}
       <div className="card-grid">{featured.data?.items.slice(0, 6).map(item => <ActivityCard key={item.id} item={item}/>)}</div>
     </section>
-    {community.data?.items.length > 0 && <section className="wrap section"><div className="section-title"><div><p className="eyebrow"><span/> Different people. Shared interests.</p><h2>Someone shares your kind of thing.</h2></div><Link className="line-link" to="/community">Meet the community</Link></div><p className="community-note">Meet original fictional characters created to illustrate the community. Their example activities and reviews are labeled throughout LINKR.</p><div className="community-preview">{[0,4,8,10].map(index => community.data.items[index]).filter(Boolean).map(person => <Link className="panel preview-person" to={'/profiles/' + person.id} key={person.id}><Avatar item={person} size="large"/><strong>{person.name}</strong><span className="muted">{person.location}</span><p>{person.interests}</p>{person.is_demo && <span className="demo-label">Fictional member</span>}</Link>)}</div></section>}
+    {community.data?.items.length > 0 && <section className="wrap section"><div className="section-title"><div><p className="eyebrow"><span/> Different people. Shared interests.</p><h2>Someone shares your kind of thing.</h2></div><Link className="line-link" to="/community">Meet the community</Link></div><div className="community-preview">{[0,4,8,10].map(index => community.data.items[index]).filter(Boolean).map(person => <Link className="panel preview-person" to={'/profiles/' + person.id} key={person.id}><Avatar item={person} size="large"/><strong>{person.name}</strong><span className="muted">{person.location}</span><p>{person.interests}</p></Link>)}</div></section>}
     {stories.data?.length > 0 && <section className="community-section section"><div className="wrap">
       <div className="section-title"><div><p className="eyebrow"><span/> After the activity</p><h2>Good company leaves an impression.</h2></div></div>
       <div className="card-grid">{stories.data.map(review => <article className="panel story-card" key={review.id}>
         <Link className="host-line" to={'/profiles/' + review.subject_id}><Avatar item={{ name: review.subject, avatar: review.subject_avatar }}/><strong>{review.subject}</strong><span className="review-rating" aria-label={review.overall + ' out of 5 stars'}>★ {review.overall}/5</span></Link>
-        {review.is_demo && <span className="demo-label">Fictional review · completed example</span>}<blockquote>{review.body}</blockquote><p className="muted">Reviewed by <Link to={'/profiles/' + review.author_id}>{review.author}</Link></p>
+        <blockquote>{review.body}</blockquote><p className="muted">Reviewed by <Link to={'/profiles/' + review.author_id}>{review.author}</Link></p>
         <Link className="line-link" to={'/activities/' + review.activity_id}>{review.activity} <ArrowRight size={16}/></Link>
       </article>)}</div>
     </div></section>}
@@ -66,7 +66,7 @@ export function Home() {
         </div>
       </div>
     </section>
-    <section className="wrap section"><div className="safety-block"><ShieldCheck size={40}/><div><h2>A community built on respect</h2><p>Use demo verification, keep meeting details private, and report concerns to moderators.</p></div><ButtonLink to="/safety" variant="light">Safety center</ButtonLink></div></section>
+    <section className="wrap section"><div className="safety-block"><ShieldCheck size={40}/><div><h2>A community built on respect</h2><p>Complete community review, keep meeting details private, and report concerns to moderators.</p></div><ButtonLink to="/safety" variant="light">Safety center</ButtonLink></div></section>
   </main>;
 }
 

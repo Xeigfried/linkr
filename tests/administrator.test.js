@@ -86,13 +86,13 @@ test('owner administration enforces role boundaries, reauthentication and notifi
       await call('/admin/verifications/' + pending.id, 403, member, 'PATCH', { status: 'verified' });
       await call('/admin/verifications/' + pending.id, 204, owner, 'PATCH', { status: 'verified', note: 'Demo only; no identity documents.' });
       assert.equal((await call('/verification/status', 200, member)).status, 'verified');
-      assert.ok((await call('/notifications', 200, member)).some(row => JSON.stringify(row).includes('Demo verification approved')));
+      assert.ok((await call('/notifications', 200, member)).some(row => JSON.stringify(row).includes('Your community access request was approved')));
       await call('/admin/verifications/' + pending.id, 409, owner, 'PATCH', { status: 'rejected' });
       await call('/verification', 201, delegate, 'POST', { confirm: true });
       const rejected = (await call('/admin/verifications?limit=25&status=pending', 200, owner)).find(row => row.user_id === delegate.id);
       await call('/admin/verifications/' + rejected.id, 204, owner, 'PATCH', { status: 'rejected', note: 'Please resubmit a demo request.' });
       assert.equal((await call('/verification/status', 200, delegate)).status, 'rejected');
-      assert.ok((await call('/notifications', 200, delegate)).some(row => JSON.stringify(row).includes('Demo verification rejected')));
+      assert.ok((await call('/notifications', 200, delegate)).some(row => JSON.stringify(row).includes('Your community access request was declined')));
       await call('/verification', 201, owner, 'POST', { confirm: true });
       const own = (await call('/admin/verifications?limit=25&status=pending', 200, owner)).find(row => row.user_id === owner.id);
       await call('/admin/verifications/' + own.id, 403, owner, 'PATCH', { status: 'verified' });

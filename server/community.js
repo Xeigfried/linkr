@@ -132,7 +132,7 @@ community.get('/verification/status', async (req, res) => {
 });
 community.post('/verification', async (req, res) => {
   const userId = viewer(req);
-  requireThat(req.body.confirm === true, 400, 'Confirm that you are requesting fictional demo verification.');
+  requireThat(req.body.confirm === true, 400, 'Confirm that you are requesting community access review.');
   const result = await atomic(async context => {
     const user = await get('users', userId, context);
     requireThat(['unverified', 'rejected'].includes(user.verification), 409, 'A current verification already exists.');

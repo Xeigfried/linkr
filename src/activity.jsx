@@ -4,7 +4,6 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, useAction, useResource } from './api.js';
 import { coverFor, date, fee, manilaInput } from './data.js';
 import { useSession } from './session.jsx';
-import { DemoLabel } from './member-pages.jsx';
 import { ButtonLink, Empty, Field, Person, Photo, Report, Status } from './ui.jsx';
 
 export function Activity() {
@@ -22,9 +21,7 @@ export function Activity() {
     <Link className="text-button" to="/explore">‹ Explore activities</Link>
     <div className="detail-cover"><Photo src={coverFor(item)}/><span>{item.category}</span></div>
     <div className="page-title activity-heading"><p className="eyebrow"><span/> {item.subcategory || item.category}</p><h1>{item.title}</h1>
-      <div className="detail-meta"><span><Calendar size={18}/>{date(item.starts_at)} PHT</span><span><MapPin size={18}/>{item.location}</span></div></div>
-    {item.is_demo && <div className="community-note"><DemoLabel>Fictional activity</DemoLabel> An illustrative community plan with fictional hosts, participants and reviews. No venue, ticket or trip is reserved. Create your own activity with registered members to arrange a real plan.</div>}
-    <div className="detail-grid">
+      <div className="detail-meta"><span><Calendar size={18}/>{date(item.starts_at)} PHT</span><span><MapPin size={18}/>{item.location}</span></div></div>    <div className="detail-grid">
       <div className="stack">
         <section><h2>About this activity</h2><p className="preserve">{item.description}</p></section>
         {item.requirements && <section><h2>What to bring</h2><p className="preserve">{item.requirements}</p></section>}
@@ -48,7 +45,7 @@ export function Activity() {
         {!own && upcoming && ['pending', 'accepted', 'waitlisted'].includes(item.request?.status) && <button className="button secondary" disabled={action.pending} onClick={() => action.run(() => api('/join-requests/' + item.request.id, 'PATCH', { status: 'cancelled' }), 'Request withdrawn.')}>Withdraw request</button>}
         {!own && upcoming && item.slots > 0 && (!item.request || item.request.status === 'cancelled') && (
           !user ? <ButtonLink to="/login" state={{ next: '/activities/' + id }}>Log in to request</ButtonLink> :
-          user.verification !== 'verified' ? <div className="stack compact"><p>Complete demo verification to request a place in this group.</p><ButtonLink to="/verification">Complete demo verification</ButtonLink></div> :
+          user.verification !== 'verified' ? <div className="stack compact"><p>Complete community review to request a place in this group.</p><ButtonLink to="/verification">Complete community review</ButtonLink></div> :
           <form className="stack compact" onSubmit={event => { event.preventDefault(); const introduction = new FormData(event.currentTarget).get('introduction'); action.run(() => api('/activities/' + id + '/join', 'POST', { introduction }), 'Request sent to the host.'); }}>
             <Field label="Introduce yourself (optional)"><textarea name="introduction" maxLength="500" rows="3"/></Field>
             <button className="button" disabled={action.pending}>Request to join</button>

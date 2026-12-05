@@ -19,7 +19,7 @@ export function Field({ label, children, wide }) {
   return <label className={wide ? 'field wide' : 'field'}><span>{label}</span>{children}</label>;
 }
 export function Verified({ value }) {
-  return value === 'verified' ? <span className="verified" title="Demo verified"><BadgeCheck size={17}/><span className="sr-only">Demo verified</span></span> : null;
+  return value === 'verified' ? <span className="verified" title="Community access approved"><BadgeCheck size={17}/><span className="sr-only">Community access approved</span></span> : null;
 }
 export function Avatar({ item, size = '' }) {
   return <span className={'avatar ' + size}>{item.avatar
@@ -42,7 +42,7 @@ export function ActivityCard({ item, onSave, saved }) {
     <div className="card-content">
       <div className="card-meta"><span><Calendar size={15}/><time dateTime={item.starts_at}>{date(item.starts_at)}</time></span><span><Place size={15}/>{item.location}</span></div>
       <h3><Link to={'/activities/' + item.id}>{item.title}</Link></h3>
-      <div className="host-line"><Link className="host-line" to={'/profiles/' + item.host_id}><Avatar item={{ name: item.host, avatar: item.host_avatar }}/><span>{item.host}</span></Link><Verified value={item.host_verification}/>{item.is_demo && <span className="demo-label">Fictional plan</span>}</div>
+      <div className="host-line"><Link className="host-line" to={'/profiles/' + item.host_id}><Avatar item={{ name: item.host, avatar: item.host_avatar }}/><span>{item.host}</span></Link><Verified value={item.host_verification}/></div>
       {item.participant_preview?.length > 0 && <div className="participant-preview"><div className="avatar-group">{item.participant_preview.map(person => <Link key={person.id} to={'/profiles/' + person.id} aria-label={'View ' + person.name}><Avatar item={person}/></Link>)}</div><span>{item.capacity - item.slots} joining this plan</span></div>}
       <div className="card-bottom"><span><UsersRound size={16}/>{item.status === 'open' ? `${item.capacity - item.slots} joined · ${item.slots} ${spotLabel} left` : item.status}</span><strong>{fee(item.fee)}</strong></div>
       <Link className="card-action" to={'/activities/' + item.id}>View plan</Link>

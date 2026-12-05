@@ -76,23 +76,23 @@ for (const [index, plan] of planned.entries()) {
   const starts_at = plan.completed ? new Date(anchor.getTime() - (index - activityIdeas.length + 3) * day) : upcomingDate(plan.idea, index);
   planDates.push(starts_at);
   const participants = plan.members.map(member => ids.users[member]);
-  const row = { id: activityId, category_id, subcategory, title: plan.completed ? ['Sunday','Saturday','Weekend'].reduce((text, word) => text.replace(word, 'Community'), title) + ' · completed example' : title,
+  const row = { id: activityId, category_id, subcategory, title: plan.completed ? ['Sunday','Saturday','Weekend'].reduce((text, word) => text.replace(word, 'Community'), title) : title,
     description, mode: location === 'Online' ? 'online' : 'in-person', location, fee, image: '/media/' + image + '.jpg', starts_at,
     host_id: ids.users[plan.host], capacity: plan.capacity, participant_ids: participants, status: 'seed_pending',
     skill: category_id <= 2 ? (index % 3 ? 'all' : 'beginner') : 'all',
     requirements: category_id === 2 ? 'Your own account and a stable connection. No purchases or account sharing required.' : 'Comfortable clothing, water, and any personal equipment you need. Tell the host about accessibility needs.',
-    rules: 'Keep the plan platonic and respectful. Ask before taking photos. Communicate changes early. Fees are estimates; this example includes no payment or reservation.',
+    rules: 'Keep the plan platonic and respectful. Ask before taking photos. Communicate changes early. Fees are estimates; no payment or reservation is included.',
     extra: category_id === 2 ? { Platform: ['Valorant','League of Legends','Dota 2','Counter-Strike 2','Minecraft','Online chess'].includes(subcategory) ? 'PC' : 'Mobile / cross-platform', 'Server or region': 'Philippines / Southeast Asia', Rank: 'Casual to intermediate; no boosting', 'Preferred role': 'Flexible; share your preference', 'Game mode': subcategory === 'Valorant' ? 'Unrated' : subcategory === 'League of Legends' ? 'ARAM' : subcategory === 'Minecraft' ? 'Cooperative survival' : 'Casual / cooperative', 'Voice chat': 'Optional; respectful callouts' } : category_id === 4 ? { Destination: location, Duration: 'Day trip or short weekend', 'Estimated budget': '₱' + fee + ' per person, estimate only', 'General itinerary': description } : category_id === 5 ? { Subject: subcategory === 'Coding partner' ? 'JavaScript and web development' : 'Peer learning and independent work' } : category_id === 1 ? { 'Game format': 'Friendly small-group rotation', Equipment: 'Bring your own essentials; confirm any shared equipment in chat' } : {},
     is_demo: true, created_at: new Date(starts_at.getTime() - (plan.completed ? 10 : 3) * day) };
   if (!plan.completed) row.created_at = new Date(anchor.getTime() - (index % 9) * hour);
   row.search_grams = searchGrams(row);
   add('activities', activityId, row);
-  add('activityPrivate', activityId, { meeting: location === 'Online' ? 'Fictional group room; no live meeting link is supplied.' : 'Fictional meeting point in ' + location + '. No venue is reserved.', instructions: 'Illustrative community data. Registered members should arrange real plans through their own activity.' });
+  add('activityPrivate', activityId, { meeting: location === 'Online' ? 'Group room details can be confirmed in the chat.' : 'Confirm the meeting point in ' + location + ' with the group. No venue is reserved.', instructions: 'Confirm the route, timing and any venue requirements with the group before leaving.' });
   add('activityMemberships', row.host_id + '_' + activityId, { user_id: row.host_id, activity_id: activityId, host: true });
   for (const member of [...plan.members, ...(plan.pending === undefined ? [] : [plan.pending])]) {
     const userId = ids.users[member], requestId = ids.participationRequests[requestIndex++];
     const status = member === plan.pending ? 'pending' : 'accepted';
-    add('participationRequests', requestId, { id: requestId, activity_id: activityId, user_id: userId, status, introduction: 'Fictional participation record for this shared-interest activity.', attended: plan.completed ? 1 : null, created_at: new Date(row.created_at.getTime() + hour) });
+    add('participationRequests', requestId, { id: requestId, activity_id: activityId, user_id: userId, status, introduction: 'I would enjoy joining this plan and meeting others with the same interests.', attended: plan.completed ? 1 : null, created_at: new Date(row.created_at.getTime() + hour) });
     add('requestKeys', activityId + '_' + userId, { id: requestId });
     add('activityMemberships', userId + '_' + activityId, { user_id: userId, activity_id: activityId, host: false });
   }
@@ -111,7 +111,7 @@ for (let group = 0; group < 8; group++) {
   }
   for (let j = 0; j < 3; j++) {
     const messageId = ids.messages[group * 3 + j];
-    add('messages', messageId, { id: messageId, activity_id: ids.activities[index], user_id: ids.users[members[j]], body: ['Hi everyone! This fictional example shows how a group coordinates its plan.', 'Thanks for the clear details. I will bring my own essentials.', 'Sounds good. Let us keep the pace comfortable for the group.'][j], is_demo: true, created_at: new Date(planDates[index].getTime() - (3 - j) * hour) });
+    add('messages', messageId, { id: messageId, activity_id: ids.activities[index], user_id: ids.users[members[j]], body: ['Hi everyone! Looking forward to the plan. What should we bring?', 'Thanks for the clear details. I will bring my own essentials.', 'Sounds good. Let us keep the pace comfortable for the group.'][j], is_demo: true, created_at: new Date(planDates[index].getTime() - (3 - j) * hour) });
   }
 }
 let verificationIndex = 0;
@@ -128,7 +128,7 @@ for (const [index, profile] of profiles.entries()) {
   add('identities', digest('username:' + profile.username), { user_id: userId });
   if (!profile.newMember) {
     const verificationId = ids.verifications[verificationIndex++];
-    add('verifications', verificationId, { id: verificationId, user_id: userId, status: 'verified', note: 'Fictional community account. No identity document was collected or validated.', reviewer_id: null, created_at: new Date(anchor.getTime() - 30 * day) });
+    add('verifications', verificationId, { id: verificationId, user_id: userId, status: 'verified', note: 'Community access approved. No identity document was collected or validated.', reviewer_id: null, created_at: new Date(anchor.getTime() - 30 * day) });
   }
 }
 const seen = new Set();

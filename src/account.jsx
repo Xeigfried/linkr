@@ -4,7 +4,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { api, useAction, useResource } from './api.js';
 import { date } from './data.js';
 import { useSession } from './session.jsx';
-import { DemoLabel, ReviewCard } from './member-pages.jsx';
+import { ReviewCard } from './member-pages.jsx';
 import { ActivityCard, Avatar, ButtonLink, Empty, Field, Report, Status, Verified } from './ui.jsx';
 
 export function AuthPage({ register = false }) {
@@ -51,14 +51,14 @@ export function Verification() {
   const action = useAction(() => { result.reload(); session.reload(); });
   const state = result.data?.status;
   return <main id="main" className="wrap page form-page stack">
-    <div className="page-title"><p className="eyebrow"><span/> Community access</p><h1>Demo verification</h1><p>Request a manual review to unlock hosting and joining.</p></div>
+    <div className="page-title"><p className="eyebrow"><span/> Community access</p><h1>Community review</h1><p>Request a manual review to unlock hosting and joining.</p></div>
     <Status {...result}/><Status {...action}/>
     {result.data && <section className="panel stack">
-      <ShieldCheck size={36}/><h2>{({ unverified: 'Ready to start?', pending: 'Pending review', verified: 'Demo verified', rejected: 'Request rejected' })[state]}</h2>
-      <p>This academic demo uses a fictional verification record. Do not share government IDs, selfies, or personal documents. Approval confirms access to demo features.</p>
+      <ShieldCheck size={36}/><h2>{({ unverified: 'Ready to start?', pending: 'Pending review', verified: 'Community access approved', rejected: 'Request rejected' })[state]}</h2>
+      <p>A moderator reviews your request before you can host or join plans. Do not share government IDs, selfies, or personal documents. Community approval does not establish identity or guarantee safety.</p>
       {result.data.note && <p className="notice">Moderator note: {result.data.note}</p>}
       {['unverified', 'rejected'].includes(state) && <form className="stack" onSubmit={event => { event.preventDefault(); action.run(() => api('/verification', 'POST', { confirm: true }), 'Verification request submitted.'); }}>
-        <label className="check"><input type="checkbox" required/> I agree to the fictional verification workflow.</label><div><button className="button" disabled={action.pending}>Submit demo request</button></div></form>}
+        <label className="check"><input type="checkbox" required/> I agree to the community guidelines and understand this is an access review.</label><div><button className="button" disabled={action.pending}>Submit review request</button></div></form>}
       {state === 'verified' && <div className="actions"><ButtonLink to="/activities/new">Create an activity</ButtonLink><ButtonLink variant="secondary" to="/explore">Explore activities</ButtonLink></div>}
     </section>}
   </main>;
@@ -77,9 +77,7 @@ export function Profile() {
     <Status {...profile}/><Status {...action}/>
     {item && <>
       <div className="profile-cover">{item.cover && <img src={item.cover} alt=""/>}</div>
-      <div className="profile-name"><Avatar item={item} size="large"/><div className="page-title"><div className="actions">{item.is_demo && <DemoLabel/>}<Verified value={item.verification}/></div><h1>{item.name}</h1><p>@{item.username} {item.location && '· ' + item.location}</p></div></div>
-      {item.is_demo && <p className="community-note">An original fictional community profile. Its activity history and reviews are demonstration records, not genuine customer experiences.</p>}
-      {user?.id === item.id ? <div><ButtonLink to="/settings" variant="secondary">Edit profile</ButtonLink></div> :
+      <div className="profile-name"><Avatar item={item} size="large"/><div className="page-title"><div className="actions"><Verified value={item.verification}/></div><h1>{item.name}</h1><p>@{item.username} {item.location && '· ' + item.location}</p></div></div>      {user?.id === item.id ? <div><ButtonLink to="/settings" variant="secondary">Edit profile</ButtonLink></div> :
         user && <div className="actions">{blocks.data && <button className="button secondary" disabled={action.pending}
           onClick={() => action.run(() => api('/users/' + id + '/block', blocks.data.some(row => row.id === item.id) ? 'DELETE' : 'POST'), 'Block settings updated.')}>
           {blocks.data.some(row => row.id === item.id) ? 'Unblock member' : 'Block member'}</button>}<Report kind="user" target={item.id} action={action}/></div>}

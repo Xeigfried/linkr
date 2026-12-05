@@ -40,7 +40,7 @@ admin.patch('/verifications/:id', async (req, res) => {
     requireThat(user, 404, 'The requesting account no longer exists.');
     await put('verifications', target, { ...request, status, reviewer_id: req.viewer.id, note }, context);
     await put('users', user.id, { ...user, verification: status }, context);
-    await notify(user.id, status === 'verified' ? 'Demo verification approved.' : 'Demo verification rejected.', '/verification', context);
+    await notify(user.id, status === 'verified' ? 'Your community access request was approved.' : 'Your community access request was declined.', '/verification', context);
     await audit(req.viewer.id, 'verification.' + status, target, note, context);
   });
   res.status(204).end();

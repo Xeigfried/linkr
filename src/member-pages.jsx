@@ -5,21 +5,16 @@ import { date } from './data.js';
 import { useSession } from './session.jsx';
 import { Avatar, ButtonLink, Empty, Field, Report, Status, Verified } from './ui.jsx';
 
-export function DemoLabel({ children = 'Fictional member' }) {
-  return <span className="demo-label">{children}</span>;
-}
 export function Community() {
   const [cursor, setCursor] = useState('');
   const [previous, setPrevious] = useState([]);
   const people = useResource('/community?limit=12' + (cursor ? '&after=' + cursor : ''));
   const items = [...previous, ...(people.data?.items || [])];
   return <main id="main" className="wrap page stack">
-    <div className="section-title"><div className="page-title"><p className="eyebrow"><span/> Shared interests, different stories</p><h1>Meet the community.</h1><p>Start with something you have in common.</p></div><ButtonLink to="/explore" variant="secondary">Find an activity</ButtonLink></div>
-    <p className="community-note">Profiles marked “Fictional member” are original demonstration characters. Their activities and reviews illustrate LINKR; they are not claims about real members or customer experiences. Portraits are stock photos; the pictured people are not these characters and did not write their reviews.</p>
-    <Status {...people}/>
+    <div className="section-title"><div className="page-title"><p className="eyebrow"><span/> Shared interests, different stories</p><h1>Meet the community.</h1><p>Start with something you have in common.</p></div><ButtonLink to="/explore" variant="secondary">Find an activity</ButtonLink></div>    <Status {...people}/>
     <div className="member-grid">{items.map(person => <article className="panel member-card" key={person.id}>
       <Link className="member-identity" to={'/profiles/' + person.id}><Avatar item={person} size="large"/><h2>{person.name}</h2><span>@{person.username}</span></Link>
-      <div className="actions">{person.is_demo && <DemoLabel/>}<Verified value={person.verification}/></div>
+      <div className="actions"><Verified value={person.verification}/></div>
       <p className="muted">{person.location || 'Finding their people'}</p><p>{person.bio || 'A new face in the community. Say hello through a shared activity.'}</p>
       <p className="interest-tags">{person.interests?.split(',').slice(0, 3).map(interest => <span key={interest}>{interest.trim()}</span>)}</p>
       <div className="member-bottom"><span>{person.review_count ? '★ ' + person.rating + ' · ' + person.review_count + ' reviews' : 'New member · no reviews yet'}</span><Link to={'/profiles/' + person.id}>View profile</Link></div>
@@ -35,7 +30,7 @@ export function ReviewCard({ review, refresh }) {
   const action = useAction(refresh);
   return <article className="review-card">
     <div className="host-line"><Link className="host-line" to={'/profiles/' + review.author_id}><Avatar item={{ name: review.author, avatar: review.author_avatar }}/><strong>{review.author}</strong></Link><span className="review-rating" aria-label={review.overall + ' out of 5'}>★ {review.overall}/5</span></div>
-    <div className="actions"><time className="muted">{date(review.created_at)}</time>{review.is_demo && <DemoLabel>Fictional review</DemoLabel>}</div>
+    <div className="actions"><time className="muted">{date(review.created_at)}</time></div>
     <Status {...action}/>
     {editing ? <form className="form-grid" onSubmit={event => { event.preventDefault(); const data = Object.fromEntries(new FormData(event.currentTarget)); action.run(async () => { await api('/reviews/' + review.id, 'PATCH', { body: data.body, scores: Object.fromEntries(metrics.map(metric => [metric, Number(data[metric])])) }); setEditing(false); }, 'Review updated.'); }}>
       <Field label="Your review" wide><textarea name="body" defaultValue={review.body} minLength="2" maxLength="1000" required/></Field>

@@ -69,7 +69,7 @@ export async function identify(req, res, next) {
 export function viewer(req, level = 'member') {
   requireThat(req.viewer, 401, 'Log in to continue.');
   if (level === 'admin') requireThat(req.viewer.role === 'admin', 403, 'Administrator access is required.');
-  if (level === 'verified') requireThat(req.viewer.verification === 'verified', 403, 'Complete demo verification first.');
+  if (level === 'verified') requireThat(req.viewer.verification === 'verified', 403, 'Complete community review first.');
   return req.viewer.id;
 }
 

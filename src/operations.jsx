@@ -92,7 +92,7 @@ export function Admin() {
   const stats = useResource('/admin/stats', 30000);
   const records = useResource(tab === 'categories' ? '/categories' : '/admin/' + tab + (paginated ? '?limit=25' + (pages.length ? '&after=' + pages.at(-1) : '') + (['verifications', 'reports'].includes(tab) ? '&status=' + filter : '') : ''), 30000);
   const action = useAction(() => { records.reload(); stats.reload(); });
-  const labels = { members: 'Account records', activities: 'Activities', reports: 'Open reports', pending: 'Pending demo verification', reviews: 'Reviews', administrators: 'Administrators', suspended: 'Suspended accounts', demoProfiles: 'Demo profiles' };
+  const labels = { members: 'Account records', activities: 'Activities', reports: 'Open reports', pending: 'Pending community review', reviews: 'Reviews', administrators: 'Administrators', suspended: 'Suspended accounts', demoProfiles: 'Sample profiles' };
   function handle(event, endpoint) {
     event.preventDefault();
     const data = Object.fromEntries(new FormData(event.currentTarget));
@@ -101,7 +101,7 @@ export function Admin() {
     action.run(() => api(endpoint, 'PATCH', data), 'Decision recorded.');
   }
   return <main id="main" className="wrap page stack">
-    <div className="page-title"><p className="eyebrow">{user.is_owner ? 'Primary administrator' : 'Administrator'}</p><h1>Community administration</h1><p>Manage members, demonstration verification, activities and community safety.</p></div>
+    <div className="page-title"><p className="eyebrow">{user.is_owner ? 'Primary administrator' : 'Administrator'}</p><h1>Community administration</h1><p>Manage members, community access, activities and community safety.</p></div>
     <Status {...stats}/><Status {...records}/><Status {...action}/>
     {stats.data && <div className="stats">{Object.entries(stats.data).map(([key, value]) => <div className="panel" key={key}><strong>{value}</strong><span>{labels[key] || key}</span></div>)}</div>}
     <div className="tabs" aria-label="Administration sections">{Object.entries({ ...tabs, ...(user.is_owner ? { administrators: 'Administrators' } : {}) }).map(([key,label]) => <button key={key} aria-pressed={tab === key} onClick={() => { setTab(key); setPages([]); setFilter(key === 'verifications' ? 'pending' : 'open'); }}>{label}</button>)}</div>
@@ -109,7 +109,7 @@ export function Admin() {
     {records.data?.length === 0 && tab !== 'categories' && <Empty title="No records in this view"/>}
     {tab === 'verifications' && records.data?.map(row => <article className="panel stack compact" key={row.id}>
       <div className="list-row"><Link to={'/profiles/' + row.user_id}>{row.name} (@{row.username})</Link><span className="status-label">{row.status}</span></div>
-      <p>Fictional verification submission · {date(row.created_at)}</p>{row.note && <p>{row.note}</p>}
+      <p>Community review request · {date(row.created_at)}</p>{row.note && <p>{row.note}</p>}
       {row.status === 'pending' && <form className="stack compact" onSubmit={event => handle(event, '/admin/verifications/' + row.id)}>
         <Field label="Reviewer note"><input name="note" maxLength="500"/></Field><div className="actions">
           <button className="button" value="verified" disabled={action.pending}>Approve</button><button className="button danger" value="rejected" disabled={action.pending}>Reject</button></div>
@@ -125,7 +125,7 @@ export function Admin() {
       </form>}</article>)}
     {tab === 'users' && records.data?.map(row => <article className="panel stack compact" key={row.id}>
       <div className="list-row"><strong>{row.name} (@{row.username})</strong><span className="status-label">{row.status}</span></div>
-      <p>Account #{row.id} · {row.is_owner ? 'Primary administrator' : row.role} · {row.verification}{row.is_demo ? ' · Demo profile' : ''}</p><p className="muted">{row.email}</p>
+      <p>Account #{row.id} · {row.is_owner ? 'Primary administrator' : row.role} · {row.verification}{row.is_demo ? ' · Sample profile' : ''}</p><p className="muted">{row.email}</p>
       {row.role !== 'admin' && <form className="stack compact" onSubmit={event => handle(event, '/admin/users/' + row.id + '/status')}>
         <Field label="Moderation note"><input name="note" minLength="3" maxLength="500" required/></Field>
         <div className="actions"><button className="button secondary" value="warning" disabled={action.pending}>Warn</button>

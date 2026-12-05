@@ -269,9 +269,7 @@ textarea { resize: vertical; }
 .card-bottom > span { display: inline-flex; flex-wrap: wrap; gap: .3rem; }
 .card-action { display: block; text-align: center; border-top: 1px solid var(--line); padding-top: .75rem; font-weight: 750; text-decoration: none; min-height: 44px; }
 .card-action:hover { text-decoration: underline; }
-.demo-label { display: inline-flex; width: fit-content; border: 1px solid #72836b50; padding: .2rem .5rem; border-radius: 2rem; color: #455b42; background: #edf1e8; font-size: .75rem; font-weight: 650; line-height: 1.5; letter-spacing: .005em; }
 .community-note { padding: 1rem 1.2rem; border-left: 3px solid var(--sage); background: #e8ede278; color: var(--muted); font-size: .9rem; line-height: 1.65; margin-bottom: 1.25rem; border-radius: 0 .5rem .5rem 0; }
-.community-note .demo-label { margin-right: .45rem; }
 .avatar-group { display: flex; align-items: center; padding-left: .3rem; }
 .avatar-group > a { margin-left: -.3rem; border: 2px solid var(--white); border-radius: 50%; }
 .avatar-group a:focus-visible { z-index: 2; }
